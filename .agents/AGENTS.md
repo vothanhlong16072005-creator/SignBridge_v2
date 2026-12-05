@@ -11,7 +11,7 @@
 
 ## Hoàn thành một thay đổi
 
-Ghi luồng người dùng, trạng thái lỗi và tiêu chí chấp nhận trước khi viết. Với hành vi mới, thêm test thể hiện hành vi mong muốn rồi xác minh qua entry point thật. Camera cần kết quả trên thiết bị, mock chỉ dùng trong test. Ghi trong progress log lệnh đã chạy, kết quả, thiết bị và phần còn mở. Quyết định dài hạn ghi vào [.agents/memory/DECISION_LOG.md](.agents/memory/DECISION_LOG.md).
+Ghi luồng người dùng, trạng thái lỗi và tiêu chí chấp nhận trước khi viết. Với hành vi mới, thêm test thể hiện hành vi mong muốn rồi xác minh qua entry point thật. Camera cần kết quả trên thiết bị, mock chỉ dùng trong test. Ghi trong progress log lệnh đã chạy, kết quả, thiết bị và phần còn mở. Quyết định dài hạn ghi vào [.agents/memory/DECISION_LOG.md](memory/DECISION_LOG.md).
 
 ## Vận hành hai agent song song
 
