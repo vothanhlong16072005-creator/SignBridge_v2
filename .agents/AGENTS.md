@@ -22,9 +22,11 @@ Ghi luồng người dùng, trạng thái lỗi và tiêu chí chấp nhận tr�
 | apps/api/**, apps/ai-service/**, ml-studio/**, infra/** | A |
 | apps/web/**, apps/mobile/** | B |
 | packages/{shared-domain,api-sdk,ml-contract,landmark-core}/** | Đóng băng. A cập nhật ở gate sau khi xem tác động phía B |
-| File gốc, docs/**, .agents/**, .github/** và mọi đường dẫn còn lại | A trong Wave 0 hoặc tại gate |
+| .agents/plans/WAVE_1_AGENT_A.md | A, chỉ cập nhật checklist và bằng chứng của mình |
+| .agents/plans/WAVE_1_AGENT_B.md | B, chỉ cập nhật checklist và bằng chứng của mình |
+| File gốc, docs/**, phần còn lại của .agents/**, .github/** và mọi đường dẫn còn lại | A trong Wave 0 hoặc tại gate |
 
-Hai bên được đọc toàn repo. Test, migration, fixture ứng dụng và .env.example đặt dưới vùng của người sở hữu. Chỉ commit manifest dependency của app mình. Trong wave dùng lockfile đã khóa; khi cần dependency mới, ghi tên, phiên bản và lý do vào bàn giao. Nếu cần lockfile mới để kiểm thử ngay, tổ chức gate nhỏ với cả hai nhánh dừng tại SHA đã ghi. Tránh stage lockfile tạm hay chạy format toàn repo.
+Hai bên được đọc toàn repo. Test, migration, fixture ứng dụng và .env.example đặt dưới vùng của người sở hữu. Chỉ commit manifest dependency của app mình. Trong wave dùng lockfile đã khóa; khi cần dependency mới, ghi tên, phiên bản và lý do vào bàn giao. Sau khi thêm dependency, có thể chạy pnpm install --no-frozen-lockfile trong worktree riêng để kiểm thử. Lockfile phát sinh chỉ dùng cục bộ. Stage theo đường dẫn sở hữu, để A sinh lockfile chính tại gate từ các manifest đã hợp nhất. Tránh git add -A và format toàn repo.
 
 **Thay đổi hợp đồng.** Ghi yêu cầu vào apps/api/.contract-requests.md (A) hoặc apps/web/.contract-requests.md (B), gồm tình huống tái hiện, payload hiện tại, thay đổi đề nghị, tương thích và test cần thêm. Ghi rõ phần bị chặn; tiếp tục các việc độc lập. Chỉ triển khai dựa trên hợp đồng mới sau khi gate công bố SHA chung. Tách fixture mô phỏng khỏi chế độ chạy thật.
 

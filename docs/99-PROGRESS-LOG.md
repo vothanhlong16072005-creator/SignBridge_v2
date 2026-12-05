@@ -14,9 +14,10 @@
 
 Đã thống nhất đặc tả Pilot trước scaffold: Firebase Auth cấp ID token, NestJS kiểm token và role trong PostgreSQL; Android dùng expo-sqlite và expo-file-system. API và schema đã bổ sung ngữ cảnh attempt, resume bài, từ đã lưu, consent, media/CMS và feedback. Mốc này cập nhật tài liệu.
 
-
 ## Gate 0
 
-Khung pnpm/Turbo v? b?n package v0.1.0 d?ng chung ?? d?ng. Firebase Auth, PostgreSQL v? l?u offline Android v?n l? h?p ??ng cho wave sau. MSW ph?c v? lu?ng pilot v?i m??i t? v? ph?n h?i l?i. Fixture landmark v? x?c su?t t?ng h?p d?ng ?? ki?m tra pipeline, ch?a ?o camera ho?c model th?t tr?n S23. XP pilot c?p 10 ?i?m khi nh? ??ng kh?ng tr? gi?p v? 5 ?i?m khi c? tr? gi?p.
+pnpm/Turbo và bốn package v0.1.0 đã có schema, client, mock MSW 10 từ, manifest, checksum và fixture tổng hợp. Commit `61adc42` đã qua frozen install, 12 tác vụ Turbo, 15 test Node và đối chiếu Python trên GitHub. Chưa đo model thật trên S23. [CI](https://github.com/vothanhlong16072005-creator/SignBridge_v2/actions/runs/47541636061)
 
-C?i frozen lockfile ??t. Build, typecheck, 15 test Node qua 12 t?c v? Turbo ??t. CI c? th?m b? ??i chi?u Python cho fixture. ??c hai ph?n c?ng trong .agents tr??c khi tri?n khai Wave 1.
+## Bàn giao cấu trúc Wave 1
+
+Hai worktree nằm ngang cấp với SignBridge-v2. Đã sửa metadata Git sau khi phát hiện đường dẫn cũ bị lệch và xác minh nhánh A/B từ từng thư mục. Hai checklist Wave 1 được dùng trong chính worktree của agent. Quyền sửa checklist giới hạn theo chủ sở hữu.
