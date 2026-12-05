@@ -1,0 +1,20 @@
+{
+  "name": "@signbridge/api-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./mock": "./dist/mock.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@signbridge/shared-domain": "workspace:*",
+    "msw": "2.12.4",
+    "zod": "4.1.12"
+  }
+}

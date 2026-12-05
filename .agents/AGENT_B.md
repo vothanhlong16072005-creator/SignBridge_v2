@@ -1,0 +1,11 @@
+# Agent B — Web và Android
+
+Mở [quy tắc chung](AGENTS.md), [wave hiện hành](WAVE_BOARD.md), [luồng người học](../docs/01-FEATURES.md), [bản đồ màn hình](../docs/04-DESIGN-LINKS.md) và [style guide](../docs/06-STYLE-GUIDE.md). Ghi trong apps/web và apps/mobile. Dùng SDK, manifest và fixtures tại BASE của wave. Mỗi lượt ghi hình phải dừng được khi rời màn hình hoặc app xuống nền.
+
+1. **Wave 0.** Review mẫu API và golden fixture từ A. Thử diễn giải một lượt luyện trong bài, một lượt từ từ điển và một lượt thiếu tín hiệu. Gửi phản hồi cho A trước khi tách nhánh.
+2. **Wave 1.** Web Next.js có Học, Bài học, Từ điển, Ôn và Practice. Dùng MSW của SDK khi phát triển độc lập. Webcam qua worker ONNX, hàng đợi hữu hạn bỏ frame cũ. So kết quả theo golden fixture. Cho từ chối camera mà vẫn học tiếp, tua chậm 0,5× và lưu vị trí bước. Kiểm responsive 360/768/1280 px và thao tác bàn phím. Chạy thử capture/inference sớm trên S23 nếu artifact sẵn, ghi riêng phần đã đo.
+3. **Wave 2.** Expo Dev Build trên Galaxy S23 với camera + MediaPipe + LiteRT. expo-file-system tải staging, kiểm SHA-256, expo-sqlite chuyển con trỏ pack và giữ outbox theo uid. Kiểm crash giữa tải, tắt mạng, đổi tài khoản và gửi lại sau timeout. Web CMS hiện quyền editor/reviewer, xử lý 409 và media bị thu hồi. Bàn giao kết quả đo trên thiết bị.
+4. **Wave 3.** Web + Android tra ngược theo consent, hiển thị tối đa 5 ứng viên, hỗ trợ “Không có từ phù hợp”, lưu từ và tìm Việt/Anh. Studio có token tạm, token chốt, khoảng nghỉ, từ lặp, sửa/xóa, fallback khi LLM lỗi và báo từ thiếu video. Chỉ gửi feedback chủ động.
+5. **Wave 4.** Thêm đánh vần, Live Room web–mobile 1–1. Tách quyền mic/camera; chuỗi phụ đề có sequence ID; người dùng vẫn rời được phòng khi data channel lỗi. Test zoom 200%, trình đọc màn hình, font lớn và xoay S23.
+
+**Kiểm thử.** Chạy pnpm --filter ./apps/web typecheck, pnpm --filter ./apps/web test và pnpm --filter ./apps/mobile typecheck theo package được scaffold; chạy test mobile cho luồng offline. Ở gate cung cấp bằng chứng mock đã tắt và endpoint/model thật được sử dụng. Bàn giao BASE, HEAD, trình duyệt/thiết bị, model SHA, lệnh tái hiện, log đã bỏ dữ liệu cá nhân, ảnh được phép lưu và contract request còn mở.

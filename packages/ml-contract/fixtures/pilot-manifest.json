@@ -1,0 +1,41 @@
+{
+  "version": "wave0-pilot",
+  "task": "practice",
+  "kind": "fixture",
+  "runtime": "synthetic",
+  "license": "Original synthetic fixture",
+  "artifact": {
+    "uri": "pilot-projection.json",
+    "bytes": 92,
+    "sha256": "2c5d1a90fd96bd3dfbcb0fb93e19c3699a5345fc1a85f39edcda246dc64cb3a9"
+  },
+  "label_map": {
+    "uri": "pilot-labels.json",
+    "bytes": 103,
+    "sha256": "98b686577cb9c4ab716baf446e5645803e272b28749880cc8d6b4053ab03996a"
+  },
+  "golden": {
+    "uri": "pilot-golden.json",
+    "bytes": 760,
+    "sha256": "3c5bbe927b145997db49f0c8eb368c0aca02520cf6b98c975869f91b4c06496f"
+  },
+  "landmark_indices": [
+    0,
+    468,
+    522
+  ],
+  "input_shape": [
+    2,
+    3,
+    3
+  ],
+  "output_classes": 10,
+  "coordinate_axes": "xyz",
+  "frame_sampling": "uniform_endpoints",
+  "normalization": "identity",
+  "mirror": "unmirror_x",
+  "padding": "zero_end",
+  "missing_value_fill": 0,
+  "confidence_threshold": 0.8,
+  "benchmarked_devices": []
+}

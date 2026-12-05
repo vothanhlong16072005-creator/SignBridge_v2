@@ -1,0 +1,44 @@
+import { z } from "zod";
+import { roleSchema, skillSchema, consentPurposeSchema, outcomeSchema } from "@signbridge/shared-domain";
+
+export const id = z.uuid();
+export const revision = z.int().positive();
+export const status = z.enum(["in_progress", "completed"]);
+export const page = <T extends z.ZodType>(item: T) =>
+  z.object({ items: z.array(item), next_cursor: z.string().nullable() });
+
+export const signSummary = z.object({
+  id, gloss: z.string(), meaning_vi: z.string(), topic: z.string(),
+  poster_url: z.string().nullable(), practice_available: z.boolean(),
+});
+export const mediaInput = z.object({
+  kind: z.enum(["video", "poster"]), variant_label: z.string().min(1),
+  is_primary: z.boolean(), object_key: z.string().min(1), source: z.string().min(1), rights_scope: z.string().min(1),
+});
+export const asset = mediaInput.extend({ id, sign_id: id, revoked_at: z.string().nullable() });
+export const signDetail = signSummary.extend({
+  content_revision: revision, instructions_vi: z.string(),
+  media: z.array(asset), variants: z.array(z.object({ variant_label: z.string(), media_ids: z.array(id) })),
+});
+export const draftInput = signSummary.pick({ gloss: true, meaning_vi: true, topic: true });
+export const patchSign = draftInput.partial().extend({ expected_revision: revision });
+export const patchMedia = mediaInput.partial().extend({ expected_revision: revision });
+export const lesson = z.object({ lesson_id: id, title: z.string(), revision, pack_id: id });
+export const lessonDetail = lesson.extend({ steps: z.array(z.object({
+  position: z.int().nonnegative(), sign_id: id, kind: z.enum(["watch","recall","practice"]), media: z.array(asset),
+})), minimum_model_version: z.string() });
+export const pack = z.object({ pack_id: id, revision, bytes: z.int().nonnegative() });
+export const packManifest = pack.extend({ assets: z.array(z.object({
+  uri: z.string(), bytes: z.int().nonnegative(), sha256: z.string().regex(/^[a-f0-9]{64}$/),
+})), model_manifest: z.object({ version: z.string(), uri: z.string().nullable(), fixture_only: z.boolean() }) });
+export const profile = z.object({ id, display_name: z.string(), role: roleSchema, permissions: z.array(z.string()), settings: z.object({ locale: z.string() }) });
+export const progress = z.object({ lesson_id: id, locked_revision: revision, current_position: z.int().nonnegative(), status, updated_at: z.iso.datetime() });
+export const consent = z.object({ purpose: consentPurposeSchema, scope_key: z.string(), granted: z.boolean(), terms_version: z.string(),
+  granted_at: z.iso.datetime().nullable(), revoked_at: z.iso.datetime().nullable(), expires_at: z.iso.datetime().nullable() });
+export const attemptReceipt = z.object({ attempt_id: id, outcome: outcomeSchema });
+export const review = z.object({ sign_id: id, skill: skillSchema, due_at: z.iso.datetime() });
+export const searchInput = z.object({ model_version: z.string().min(1), schema_version: z.string().min(1), landmarks: z.array(z.array(z.tuple([z.number(),z.number(),z.number()]))).max(300) });
+export const searchResult = z.object({ request_id: id, status: z.enum(["matched","insufficient_signal"]), candidates: z.array(z.object({ sign_id: id, score: z.number().min(0).max(1) })).max(5) });
+export const feedback = z.object({ selected_sign_id: id.nullable() });
+export const versionResult = z.object({ id, revision });
+export const errorEnvelope = z.object({ error: z.object({ code: z.string(), message: z.string(), request_id: z.string() }) });

@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { setupServer } from "msw/node";
+import { createClient } from "../dist/index.js";
+import { createMockHandlers, MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID } from "../dist/mock.js";
+
+test("SDK drives the Wave 1 lesson against MSW with account isolation and conflict handling", async () => {
+  const server = setupServer(...createMockHandlers());
+  server.listen({ onUnhandledRequest: "error" });
+  try {
+    const options = { baseUrl: MOCK_BASE_URL, token: () => "learner-A" };
+    const client = createClient(options);
+    const other = createClient({ ...options, token: () => "learner-B" });
+    assert.equal((await client.signs()).items.length, 10);
+    assert.equal((await client.signs({ q: "nuoc" })).items[0].gloss, "water");
+    assert.equal((await client.packManifest(PILOT_PACK_ID)).model_manifest.fixture_only, true);
+    await assert.rejects(createClient({ baseUrl: MOCK_BASE_URL }).me(), { status: 401 });
+    const lesson = await client.lesson(PILOT_LESSON_ID);
+    const sign_id = lesson.steps[0].sign_id;
+    const input = {
+      attempt_id: "c134a010-72b9-4134-88fd-67c81b713801", sign_id, lesson_id: lesson.lesson_id,
+      lesson_revision: 1, skill: "expressive", outcome: "insufficient_signal",
+      occurred_at: "2026-12-05T08:31:00Z", assisted: false,
+    };
+    assert.equal((await client.attempt(input)).outcome, "insufficient_signal");
+    assert.deepEqual(await client.attempt(input), { attempt_id: input.attempt_id, outcome: input.outcome });
+    await assert.rejects(client.attempt({ ...input, outcome: "matched" }), { status: 409 });
+    assert.deepEqual((await client.reviews()).items, []);
+    await client.saveSign(sign_id);
+    assert.equal((await client.savedSigns()).items.length, 1);
+    assert.equal((await other.savedSigns()).items.length, 0);
+    const progress = { locked_revision: 1, current_position: 1, status: "in_progress" };
+    await client.saveProgress(lesson.lesson_id, progress);
+    assert.equal((await client.saveProgress(lesson.lesson_id, { ...progress, current_position: 0 })).current_position, 1);
+    await assert.rejects(client.saveProgress(lesson.lesson_id, { ...progress, locked_revision: 2 }), { status: 409 });
+  } finally {
+    server.close();
+  }
+});
