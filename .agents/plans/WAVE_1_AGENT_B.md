@@ -71,7 +71,7 @@
 
 ---
 
-### [ ] Task B1.5: Xây dựng Edge AI Web Worker (MediaPipe + ONNX Runtime Web)
+### [x] Task B1.5: Xây dựng Edge AI Web Worker (MediaPipe + ONNX Runtime Web)
 - **Phạm vi file:** `apps/web/src/workers/**`, `apps/web/src/lib/inference/**`
 - **Yêu cầu thực hiện:**
   1. Tạo Web Worker tách khỏi main thread để tải model `.onnx` (qua `onnxruntime-web` WASM) và chạy tiền xử lý bằng `@signbridge/landmark-core`.
