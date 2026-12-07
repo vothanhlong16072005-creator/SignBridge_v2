@@ -30,7 +30,7 @@
 
 ---
 
-### [ ] Task B1.2: Layout điều hướng, Trang Học (`/learn`) & Trang Hồ sơ (`/account`)
+### [x] Task B1.2: Layout điều hướng, Trang Học (`/learn`) & Trang Hồ sơ (`/account`)
 - **Phạm vi file:** `apps/web/src/app/(shell)/**`, `apps/web/src/components/layout/**`
 - **Yêu cầu thực hiện:**
   1. Dựng App Shell theo `docs/04-DESIGN-LINKS.md`: thanh điều hướng bên trái trên desktop (Học, Từ điển, Ôn tập, Hồ sơ), tự động chuyển gọn gàng trên màn hình hẹp (360px, 768px, 1280px).
