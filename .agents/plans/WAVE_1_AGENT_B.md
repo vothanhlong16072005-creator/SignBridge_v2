@@ -99,7 +99,7 @@
 
 ---
 
-### [ ] Task B1.7: Kiểm thử tổng thể cuối Wave 1 (Agent B)
+### [x] Task B1.7: Kiểm thử tổng thể cuối Wave 1 (Agent B)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/web typecheck`, `pnpm --filter ./apps/web test`, `pnpm --filter ./apps/web build`.
   2. Kiểm tra điều hướng bàn phím, trạng thái không có camera và responsive trên 3 kích thước 360 / 768 / 1280px.
