@@ -6,7 +6,7 @@
 
 ---
 
-### [ ] Task A1.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task A1.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-a/wave-1`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_A.md`, `docs/02-API-CONTRACT.md`, `docs/03-DATABASE.md`, `docs/07-AI-EVALUATION.md`.
@@ -15,7 +15,7 @@
 
 ---
 
-### [ ] Task A1.1: Khởi tạo `apps/api` (NestJS) và hạ tầng PostgreSQL cục bộ
+### [x] Task A1.1: Khởi tạo `apps/api` (NestJS) và hạ tầng PostgreSQL cục bộ
 - **Phạm vi file:** `apps/api/**`, `infra/docker-compose.yml`
 - **Yêu cầu thực hiện:**
   1. Tạo `infra/docker-compose.yml` cấu hình PostgreSQL 16 phục vụ môi trường local/test.
@@ -29,7 +29,7 @@
 
 ---
 
-### [ ] Task A1.2: Prisma Schema, Migration đầu tiên & Seed 10–15 từ Pilot
+### [x] Task A1.2: Prisma Schema, Migration đầu tiên & Seed 10–15 từ Pilot
 - **Phạm vi file:** `apps/api/prisma/**`
 - **Yêu cầu thực hiện:**
   1. Viết `schema.prisma` bám sát 100% bảng, khóa chính, khóa ngoại, unique constraint và index trong `docs/03-DATABASE.md` (bao gồm `users`, `signs`, `sign_aliases`, `media_assets`, `lessons`, `lesson_revisions`, `lesson_steps`, `model_versions`, `model_labels`, `attempts`, `review_state`, `xp_events`, `user_lesson_progress`, `user_saved_signs`, `user_consents`).
@@ -42,7 +42,7 @@
 
 ---
 
-### [ ] Task A1.3: Auth Guard & Các API đọc Từ điển, Bài học, Ôn tập, Hồ sơ
+### [x] Task A1.3: Auth Guard & Các API đọc Từ điển, Bài học, Ôn tập, Hồ sơ
 - **Phạm vi file:** `apps/api/src/auth/**`, `apps/api/src/signs/**`, `apps/api/src/lessons/**`, `apps/api/src/me/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt Auth Guard xác thực Firebase ID token, gắn `user_id` và `role` vào request, chặn truy cập chéo tài khoản (trả 401/403 chuẩn).
@@ -57,7 +57,7 @@
 
 ---
 
-### [ ] Task A1.4: Cài đặt `POST /api/v1/me/attempts` (Idempotency + Transaction SM-2)
+### [x] Task A1.4: Cài đặt `POST /api/v1/me/attempts` (Idempotency + Transaction SM-2)
 - **Phạm vi file:** `apps/api/src/attempts/**`
 - **Yêu cầu thực hiện:**
   1. Xác thực payload bằng schema từ `@signbridge/shared-domain`, tính `payload_hash`.
@@ -74,7 +74,7 @@
 
 ---
 
-### [ ] Task A1.5: Cài đặt `GET /api/v1/packs` và `GET /api/v1/packs/{id}/manifest`
+### [x] Task A1.5: Cài đặt `GET /api/v1/packs` và `GET /api/v1/packs/{id}/manifest`
 - **Phạm vi file:** `apps/api/src/packs/**`
 - **Yêu cầu thực hiện:**
   1. Trả danh sách gói tải trước, sau đó trả danh sách asset của bài học/gói tải (URL/object key, kích thước bytes, SHA-256) và model manifest tương ứng cho bản Pilot.
@@ -86,7 +86,7 @@
 
 ---
 
-### [ ] Task A1.6: Dựng `ml-studio/` — Xuất model Tầng 1 & Tạo Golden Fixtures
+### [x] Task A1.6: Dựng `ml-studio/` — Xuất model Tầng 1 & Tạo Golden Fixtures
 - **Phạm vi file:** `ml-studio/**`
 - **Yêu cầu thực hiện:**
   1. Thiết lập môi trường Python (`pyproject.toml` hoặc `requirements.txt`) và script tải/xác minh mô hình Tầng 1 (`hoyso48` 1D-CNN + Transformer hoặc baseline đối chứng).
@@ -99,7 +99,7 @@
 
 ---
 
-### [ ] Task A1.7: Kiểm thử tổng thể cuối Wave 1 (Agent A)
+### [x] Task A1.7: Kiểm thử tổng thể cuối Wave 1 (Agent A)
 - **Yêu cầu thực hiện:**
   1. Chạy lại toàn bộ `pnpm --filter ./apps/api typecheck`, `pnpm --filter ./apps/api test`, `pytest ml-studio/tests`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **không có bất kỳ file nào** nằm ngoài `apps/api/**`, `ml-studio/**`, `infra/**` và `.agents/plans/WAVE_1_AGENT_A.md`.

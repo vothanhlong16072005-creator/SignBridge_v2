@@ -1,0 +1,421 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "./generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  learner
+  editor
+  reviewer
+  admin
+}
+
+enum ContentStatus {
+  draft
+  published
+  retired
+}
+
+enum MediaKind {
+  video
+  poster
+}
+
+enum StepKind {
+  watch
+  recall
+  practice
+}
+
+enum ModelRole {
+  practice
+  reverse
+  spelling
+}
+
+enum Skill {
+  receptive
+  expressive
+}
+
+enum Outcome {
+  matched
+  incorrect
+  insufficient_signal
+  skipped
+}
+
+enum ProgressStatus {
+  in_progress
+  completed
+}
+
+enum ConsentPurpose {
+  camera
+  reverse_landmarks
+  training_contribution
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  auth_subject String   @unique
+  display_name String
+  locale       String   @default("vi")
+  role         Role     @default(learner)
+  created_at   DateTime @default(now()) @db.Timestamptz(3)
+
+  signs            Sign[]
+  sign_revisions   SignRevision[]
+  reviewed_media   MediaAsset[]
+  attempts         Attempt[]
+  progress         UserLessonProgress[]
+  saved_signs      UserSavedSign[]
+  consents         UserConsent[]
+  reverse_requests ReverseRequest[]
+  reviews          ReviewState[]
+  xp_events        XpEvent[]
+
+  @@map("users")
+}
+
+model Sign {
+  id                 String        @id @default(uuid()) @db.Uuid
+  gloss              String
+  meaning_vi         String
+  normalized_search  String
+  topic              String
+  status             ContentStatus @default(draft)
+  revision           Int           @default(1)
+  published_revision Int?
+  last_edited_by     String        @db.Uuid
+
+  editor    User              @relation(fields: [last_edited_by], references: [id])
+  published SignRevision?     @relation("PublishedRevision", fields: [id, published_revision], references: [sign_id, revision], onDelete: Restrict)
+  revisions SignRevision[]    @relation("SignRevisions")
+  aliases   SignAlias[]
+  assets    MediaAsset[]
+  steps     LessonStep[]
+  labels    ModelLabel[]
+  attempts  Attempt[]
+  saved_by  UserSavedSign[]
+  feedback  ReverseFeedback[]
+  reviews   ReviewState[]
+
+  @@index([normalized_search])
+  @@index([topic, status])
+  @@map("signs")
+}
+
+model SignRevision {
+  sign_id           String        @db.Uuid
+  revision          Int
+  last_edited_by    String        @db.Uuid
+  status            ContentStatus @default(draft)
+  gloss             String
+  meaning_vi        String
+  normalized_search String
+  topic             String
+  instructions_vi   String        @default("")
+
+  sign          Sign                @relation("SignRevisions", fields: [sign_id], references: [id])
+  editor        User                @relation(fields: [last_edited_by], references: [id])
+  published_for Sign[]              @relation("PublishedRevision")
+  media         SignRevisionMedia[]
+
+  @@id([sign_id, revision])
+  @@index([topic, status])
+  @@index([normalized_search])
+  @@map("sign_revisions")
+}
+
+model SignAlias {
+  sign_id          String @db.Uuid
+  locale           String
+  normalized_alias String
+  sign             Sign   @relation(fields: [sign_id], references: [id])
+
+  @@id([sign_id, locale, normalized_alias])
+  @@index([normalized_alias])
+  @@map("sign_aliases")
+}
+
+model MediaAsset {
+  id            String    @id @default(uuid()) @db.Uuid
+  sign_id       String    @db.Uuid
+  kind          MediaKind
+  variant_label String
+  is_primary    Boolean   @default(false)
+  object_key    String
+  bytes         BigInt
+  sha256        String    @db.Char(64)
+  source        String
+  rights_scope  String
+  reviewer      String?   @db.Uuid
+  reviewed_at   DateTime? @db.Timestamptz(3)
+  revoked_at    DateTime? @db.Timestamptz(3)
+
+  sign      Sign                @relation(fields: [sign_id], references: [id])
+  review_by User?               @relation(fields: [reviewer], references: [id])
+  revisions SignRevisionMedia[]
+
+  @@unique([sign_id, id])
+  @@map("media_assets")
+}
+
+model SignRevisionMedia {
+  sign_id       String    @db.Uuid
+  revision      Int
+  asset_id      String    @db.Uuid
+  variant_label String
+  is_primary    Boolean
+  kind          MediaKind
+
+  sign_revision SignRevision @relation(fields: [sign_id, revision], references: [sign_id, revision])
+  asset         MediaAsset   @relation(fields: [sign_id, asset_id], references: [sign_id, id])
+
+  @@id([sign_id, revision, asset_id])
+  @@map("sign_revision_media")
+}
+
+model Lesson {
+  id        String               @id @default(uuid()) @db.Uuid
+  revisions LessonRevision[]
+  progress  UserLessonProgress[]
+
+  @@map("lessons")
+}
+
+model LessonRevision {
+  lesson_id             String    @db.Uuid
+  revision              Int
+  title                 String
+  published_at          DateTime? @db.Timestamptz(3)
+  minimum_model_version String
+
+  lesson   Lesson               @relation(fields: [lesson_id], references: [id])
+  model    ModelVersion         @relation(fields: [minimum_model_version], references: [version])
+  steps    LessonStep[]
+  attempts Attempt[]
+  progress UserLessonProgress[]
+  pack     PackLesson?
+
+  @@id([lesson_id, revision])
+  @@map("lesson_revisions")
+}
+
+model LessonStep {
+  lesson_id String   @db.Uuid
+  revision  Int
+  position  Int
+  sign_id   String   @db.Uuid
+  kind      StepKind
+
+  lesson LessonRevision @relation(fields: [lesson_id, revision], references: [lesson_id, revision])
+  sign   Sign           @relation(fields: [sign_id], references: [id])
+
+  @@id([lesson_id, revision, position])
+  @@map("lesson_steps")
+}
+
+model ModelVersion {
+  version       String    @id
+  manifest_hash String    @db.Char(64)
+  role          ModelRole
+  manifest      Json
+  manifest_uri  String?
+
+  labels           ModelLabel[]
+  lessons          LessonRevision[]
+  packs            PackRevision[]
+  attempts         Attempt[]
+  reverse_requests ReverseRequest[]
+
+  @@map("model_versions")
+}
+
+model ModelLabel {
+  version     String
+  label_index Int
+  sign_id     String @db.Uuid
+
+  model ModelVersion @relation(fields: [version], references: [version])
+  sign  Sign         @relation(fields: [sign_id], references: [id])
+
+  @@id([version, label_index])
+  @@index([sign_id])
+  @@map("model_labels")
+}
+
+model Attempt {
+  user_id         String   @db.Uuid
+  attempt_id      String   @db.Uuid
+  payload_hash    String   @db.Char(64)
+  sign_id         String   @db.Uuid
+  skill           Skill
+  outcome         Outcome
+  assisted        Boolean
+  occurred_at     DateTime @db.Timestamptz(3)
+  received_at     DateTime @default(now()) @db.Timestamptz(3)
+  lesson_id       String?  @db.Uuid
+  lesson_revision Int?
+  model_version   String?
+
+  user   User            @relation(fields: [user_id], references: [id])
+  sign   Sign            @relation(fields: [sign_id], references: [id])
+  lesson LessonRevision? @relation(fields: [lesson_id, lesson_revision], references: [lesson_id, revision], onDelete: Restrict)
+  model  ModelVersion?   @relation(fields: [model_version], references: [version], onDelete: Restrict)
+  xp     XpEvent[]
+
+  @@id([user_id, attempt_id])
+  @@index([user_id, sign_id, skill, occurred_at, attempt_id])
+  @@map("attempts")
+}
+
+model UserLessonProgress {
+  user_id          String         @db.Uuid
+  lesson_id        String         @db.Uuid
+  locked_revision  Int
+  current_position Int
+  status           ProgressStatus
+  updated_at       DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user     User           @relation(fields: [user_id], references: [id])
+  lesson   Lesson         @relation(fields: [lesson_id], references: [id])
+  revision LessonRevision @relation(fields: [lesson_id, locked_revision], references: [lesson_id, revision])
+
+  @@id([user_id, lesson_id])
+  @@index([user_id, status, updated_at(sort: Desc), lesson_id])
+  @@index([user_id, updated_at(sort: Desc), lesson_id])
+  @@map("user_lesson_progress")
+}
+
+model UserSavedSign {
+  user_id  String   @db.Uuid
+  sign_id  String   @db.Uuid
+  saved_at DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [user_id], references: [id])
+  sign Sign @relation(fields: [sign_id], references: [id])
+
+  @@id([user_id, sign_id])
+  @@index([user_id, saved_at(sort: Desc), sign_id])
+  @@map("user_saved_signs")
+}
+
+model UserConsent {
+  id            String         @id @default(uuid()) @db.Uuid
+  user_id       String         @db.Uuid
+  purpose       ConsentPurpose
+  scope_key     String
+  terms_version String
+  granted_at    DateTime       @db.Timestamptz(3)
+  revoked_at    DateTime?      @db.Timestamptz(3)
+  expires_at    DateTime       @db.Timestamptz(3)
+  purge_at      DateTime       @db.Timestamptz(3)
+
+  user User @relation(fields: [user_id], references: [id])
+
+  @@index([user_id, purpose, scope_key, granted_at(sort: Desc)])
+  @@index([purge_at])
+  @@map("user_consents")
+}
+
+model Pack {
+  id        String         @id @default(uuid()) @db.Uuid
+  revisions PackRevision[]
+
+  @@map("packs")
+}
+
+model PackRevision {
+  pack_id       String    @db.Uuid
+  revision      Int
+  bytes         BigInt
+  manifest_key  String
+  sha256        String    @db.Char(64)
+  model_version String
+  published_at  DateTime? @db.Timestamptz(3)
+
+  pack    Pack         @relation(fields: [pack_id], references: [id])
+  model   ModelVersion @relation(fields: [model_version], references: [version])
+  lessons PackLesson[]
+
+  @@id([pack_id, revision])
+  @@map("pack_revisions")
+}
+
+model PackLesson {
+  pack_id         String @db.Uuid
+  pack_revision   Int
+  lesson_id       String @db.Uuid
+  lesson_revision Int
+
+  pack   PackRevision   @relation(fields: [pack_id, pack_revision], references: [pack_id, revision])
+  lesson LessonRevision @relation(fields: [lesson_id, lesson_revision], references: [lesson_id, revision])
+
+  @@id([pack_id, pack_revision, lesson_id, lesson_revision])
+  @@unique([lesson_id, lesson_revision])
+  @@map("pack_lessons")
+}
+
+model ReverseRequest {
+  id                 String   @id @default(uuid()) @db.Uuid
+  user_id            String   @db.Uuid
+  model_version      String
+  candidate_sign_ids String[] @db.Uuid
+  expires_at         DateTime @db.Timestamptz(3)
+
+  user     User             @relation(fields: [user_id], references: [id])
+  model    ModelVersion     @relation(fields: [model_version], references: [version])
+  feedback ReverseFeedback?
+
+  @@index([expires_at])
+  @@map("reverse_requests")
+}
+
+model ReverseFeedback {
+  request_id       String   @id @db.Uuid
+  selected_sign_id String?  @db.Uuid
+  submitted_at     DateTime @default(now()) @db.Timestamptz(3)
+
+  request ReverseRequest @relation(fields: [request_id], references: [id], onDelete: Cascade)
+  sign    Sign?          @relation(fields: [selected_sign_id], references: [id])
+
+  @@map("reverse_feedback")
+}
+
+model ReviewState {
+  user_id       String   @db.Uuid
+  sign_id       String   @db.Uuid
+  skill         Skill
+  ease          Float
+  interval_days Int
+  repetitions   Int
+  due_at        DateTime @db.Timestamptz(3)
+
+  user User @relation(fields: [user_id], references: [id])
+  sign Sign @relation(fields: [sign_id], references: [id])
+
+  @@id([user_id, sign_id, skill])
+  @@index([user_id, due_at, sign_id, skill])
+  @@map("review_state")
+}
+
+model XpEvent {
+  user_id    String @db.Uuid
+  attempt_id String @db.Uuid
+  delta      Int
+  reason     String
+
+  user    User    @relation(fields: [user_id], references: [id])
+  attempt Attempt @relation(fields: [user_id, attempt_id], references: [user_id, attempt_id])
+
+  @@id([user_id, attempt_id, reason])
+  @@map("xp_events")
+}
