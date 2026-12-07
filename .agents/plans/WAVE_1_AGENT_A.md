@@ -29,7 +29,7 @@
 
 ---
 
-### [ ] Task A1.2: Prisma Schema, Migration đầu tiên & Seed 10–15 từ Pilot
+### [x] Task A1.2: Prisma Schema, Migration đầu tiên & Seed 10–15 từ Pilot
 - **Phạm vi file:** `apps/api/prisma/**`
 - **Yêu cầu thực hiện:**
   1. Viết `schema.prisma` bám sát 100% bảng, khóa chính, khóa ngoại, unique constraint và index trong `docs/03-DATABASE.md` (bao gồm `users`, `signs`, `sign_aliases`, `media_assets`, `lessons`, `lesson_revisions`, `lesson_steps`, `model_versions`, `model_labels`, `attempts`, `review_state`, `xp_events`, `user_lesson_progress`, `user_saved_signs`, `user_consents`).
