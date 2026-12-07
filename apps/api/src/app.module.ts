@@ -6,11 +6,13 @@ import { LessonsController } from "./lessons/lessons.controller.js";
 import { MeController } from "./me/me.controller.js";
 import { MeService } from "./me/me.service.js";
 import { ConsentsService } from "./me/consents.service.js";
+import { PacksController } from "./packs/packs.controller.js";
+import { PacksService } from "./packs/packs.service.js";
 import { SignsController } from "./signs/signs.controller.js";
 
 @Module({
   imports: [AuthModule],
-  controllers: [SignsController, LessonsController, MeController, AttemptsController],
-  providers: [MeService, ConsentsService, AttemptsService],
+  controllers: [SignsController, LessonsController, MeController, AttemptsController, PacksController],
+  providers: [MeService, ConsentsService, AttemptsService, PacksService],
 })
 export class AppModule {}

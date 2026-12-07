@@ -74,7 +74,7 @@
 
 ---
 
-### [ ] Task A1.5: Cài đặt `GET /api/v1/packs` và `GET /api/v1/packs/{id}/manifest`
+### [x] Task A1.5: Cài đặt `GET /api/v1/packs` và `GET /api/v1/packs/{id}/manifest`
 - **Phạm vi file:** `apps/api/src/packs/**`
 - **Yêu cầu thực hiện:**
   1. Trả danh sách gói tải trước, sau đó trả danh sách asset của bài học/gói tải (URL/object key, kích thước bytes, SHA-256) và model manifest tương ứng cho bản Pilot.
