@@ -7,7 +7,8 @@ const environment = z.object({
   CORS_ORIGINS: z.string().default("").transform(value => value.split(",").map(origin => origin.trim()).filter(Boolean)),
   DATABASE_URL: z.string().min(1).optional(),
   FIREBASE_PROJECT_ID: z.string().trim().default(""),
-  CONSENT_TERMS_VERSION: z.string().min(1).default("pilot-1"),
+  CONSENT_TERMS_VERSION: z.string().min(1).default("v1"),
+  MEDIA_BASE_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal("")]).default(""),
 });
 
 export function readConfig() {

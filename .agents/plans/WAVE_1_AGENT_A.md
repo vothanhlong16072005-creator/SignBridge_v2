@@ -42,7 +42,7 @@
 
 ---
 
-### [ ] Task A1.3: Auth Guard & Các API đọc Từ điển, Bài học, Ôn tập, Hồ sơ
+### [x] Task A1.3: Auth Guard & Các API đọc Từ điển, Bài học, Ôn tập, Hồ sơ
 - **Phạm vi file:** `apps/api/src/auth/**`, `apps/api/src/signs/**`, `apps/api/src/lessons/**`, `apps/api/src/me/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt Auth Guard xác thực Firebase ID token, gắn `user_id` và `role` vào request, chặn truy cập chéo tài khoản (trả 401/403 chuẩn).

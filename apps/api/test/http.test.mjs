@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Module } from "@nestjs/common";
 import { createApp } from "../dist/src/app.js";
 import { contracts } from "@signbridge/api-sdk";
 
+class EmptyModule {}
+Module({})(EmptyModule);
+
 test("the API wraps unknown routes and malformed JSON without reflecting request data", async () => {
-  const app = await createApp();
+  const app = await createApp(EmptyModule);
   try {
     await app.listen(0, "127.0.0.1");
     const url = await app.getUrl();
