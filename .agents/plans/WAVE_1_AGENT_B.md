@@ -44,7 +44,7 @@
 
 ---
 
-### [ ] Task B1.3: Xây dựng Từ điển (`/dictionary` & `/dictionary/[id]`)
+### [x] Task B1.3: Xây dựng Từ điển (`/dictionary` & `/dictionary/[id]`)
 - **Phạm vi file:** `apps/web/src/app/(shell)/dictionary/**`, `apps/web/src/components/video/**`
 - **Yêu cầu thực hiện:**
   1. Component `SignVideoPlayer`: placeholder giữ tỷ lệ khung hình tránh giật bố cục, hỗ trợ phát/dừng, tua chậm `0.5x`, lặp đoạn (loop), điều khiển được bằng phím Tab/Enter/Space.
