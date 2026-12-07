@@ -8,14 +8,20 @@ Ba Firebase UID mẫu dùng để liên kết với tài khoản sandbox khi ki�
 - Học viên B dùng UID `signbridge-pilot-learner-b`.
 - Biên tập viên dùng UID `signbridge-pilot-editor`.
 
-Chạy từ root với cấu hình cục bộ trong `apps/api/.env`.
+Chạy từ root với cấu hình cục bộ trong `apps/api/.env` dựa trên `apps/api/.env.example`. API cá nhân xác minh ID token trong project `FIREBASE_PROJECT_ID` bằng Application Default Credentials, rồi lấy quyền từ người dùng đã liên kết trong PostgreSQL.
 
-```sh
-docker compose -f infra/docker-compose.yml up -d --wait
+```powershell
+pnpm --filter '@signbridge/api...' install --no-frozen-lockfile --config.lockfile=false
 pnpm --filter '@signbridge/api^...' build
-pnpm --filter ./apps/api db:generate
+docker compose -p signbridge-wave1 -f infra/docker-compose.yml up -d --wait
 pnpm --filter ./apps/api db:migrate
+pnpm --filter ./apps/api build
 pnpm --filter ./apps/api db:seed
+pnpm --filter ./apps/api start
 ```
+
+API mặc định phục vụ tại `http://127.0.0.1:3001/api/v1`. PostgreSQL 16 được bind cục bộ ở cổng `55432`. Sync Gate sẽ đồng bộ root lockfile từ manifest đã hợp nhất.
+
+Tạo `signbridge_test` một lần bằng `docker compose -p signbridge-wave1 -f infra/docker-compose.yml exec -T postgres createdb -U signbridge signbridge_test`. Chạy migration và seed với `DATABASE_URL` trỏ về DB này. Sau đó đặt `TEST_DATABASE_URL` về cùng DB khi chạy `pnpm --filter ./apps/api test`. Các bài tích hợp chạy HTTP và PostgreSQL thật với trình xác minh token được thay bằng fixture.
 
 Migration bổ sung các ràng buộc PostgreSQL dùng SQL trực tiếp, gồm `MATCH FULL`, check constraints và partial unique indexes. Giữ các ràng buộc khi tạo migration tiếp theo.

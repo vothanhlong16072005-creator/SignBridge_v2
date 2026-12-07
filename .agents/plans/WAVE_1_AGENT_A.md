@@ -99,7 +99,7 @@
 
 ---
 
-### [ ] Task A1.7: Kiểm thử tổng thể cuối Wave 1 (Agent A)
+### [x] Task A1.7: Kiểm thử tổng thể cuối Wave 1 (Agent A)
 - **Yêu cầu thực hiện:**
   1. Chạy lại toàn bộ `pnpm --filter ./apps/api typecheck`, `pnpm --filter ./apps/api test`, `pytest ml-studio/tests`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **không có bất kỳ file nào** nằm ngoài `apps/api/**`, `ml-studio/**`, `infra/**` và `.agents/plans/WAVE_1_AGENT_A.md`.
