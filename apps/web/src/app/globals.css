@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sb-color-canvas: #faf8f3;
+  --sb-color-surface: #ffffff;
+  --sb-color-ink: #172b29;
+  --sb-color-ink-muted: #435954;
+  --sb-color-primary: #07594f;
+  --sb-color-primary-hover: #06473f;
+  --sb-color-primary-foreground: #ffffff;
+  --sb-color-focus: #214eaf;
+  --sb-color-success: #176045;
+  --sb-color-warning: #784900;
+  --sb-color-error: #a12d32;
+  --sb-color-camera-surround: #14201f;
+  --sb-radius-input: 8px;
+  --sb-radius-panel: 12px;
+  --sb-radius-video: 12px;
+  --sb-focus-width: 3px;
+  --sb-focus-offset: 2px;
+  --sb-motion-duration: 160ms;
+}
+
+html {
+  background-color: var(--sb-color-canvas);
+  color: var(--sb-color-ink);
+  font-size: 100%;
+}
+
+body {
+  background-color: var(--sb-color-canvas);
+  color: var(--sb-color-ink);
+  font-family: var(
+    --font-be-vietnam-pro,
+    "Be Vietnam Pro",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif
+  );
+  font-size: 1rem;
+  line-height: 1.5;
+  min-height: 100vh;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: var(--sb-focus-width) solid var(--sb-color-focus);
+  outline-offset: var(--sb-focus-offset);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

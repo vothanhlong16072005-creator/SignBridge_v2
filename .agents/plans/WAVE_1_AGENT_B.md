@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task B1.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task B1.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-b/wave-1`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_B.md`, `docs/00-PRD.md`, `docs/01-FEATURES.md`, `docs/04-DESIGN-LINKS.md`, `docs/06-STYLE-GUIDE.md`.
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task B1.1: Khởi tạo `apps/web` (Next.js) + Design Tokens + Nối MSW Mock
+### [x] Task B1.1: Khởi tạo `apps/web` (Next.js) + Design Tokens + Nối MSW Mock
 - **Phạm vi file:** `apps/web/**`
 - **Yêu cầu thực hiện:**
   1. Khởi tạo Next.js (App Router, TypeScript strict, TailwindCSS) trong `apps/web`.
