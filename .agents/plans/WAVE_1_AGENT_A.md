@@ -15,7 +15,7 @@
 
 ---
 
-### [ ] Task A1.1: Khởi tạo `apps/api` (NestJS) và hạ tầng PostgreSQL cục bộ
+### [x] Task A1.1: Khởi tạo `apps/api` (NestJS) và hạ tầng PostgreSQL cục bộ
 - **Phạm vi file:** `apps/api/**`, `infra/docker-compose.yml`
 - **Yêu cầu thực hiện:**
   1. Tạo `infra/docker-compose.yml` cấu hình PostgreSQL 16 phục vụ môi trường local/test.
