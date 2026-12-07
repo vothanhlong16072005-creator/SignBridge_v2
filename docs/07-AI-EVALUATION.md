@@ -8,7 +8,7 @@
 
 ## Manifest và kiểm thử tương đương
 
-Lưu version, task, artifact_uri, sha256, bytes, runtime, chữ ký tensor, label_map_hash, landmark_indices theo thứ tự, trục/toạ độ, mirror, frame sampling, padding, NaN, normalization, ngưỡng từ chối, license và danh sách thiết bị đã đo. Lấy kích thước đầu vào từ artifact. Số keypoint nội bộ có thể khác chữ ký đầu vào raw. Đối chiếu clip chuẩn với output Python theo hai tầng: cùng tensor → so runtime, cùng video → so cả extractor và tiền xử lý. Ghi top-1 agreement và độ lệch xác suất tuyệt đối lớn nhất.
+Lưu version, task, artifact_uri, sha256, bytes, runtime, chữ ký tensor (`tensor_signature`), `training_data.kind` (`synthetic` | `real`), `deployment_scope` (`runtime_parity_only` | `learner_practice`), label_map_hash, landmark_indices theo thứ tự, trục/toạ độ, mirror, frame sampling, padding, NaN, normalization, ngưỡng từ chối, license và danh sách thiết bị đã đo. Lấy kích thước đầu vào từ artifact. Số keypoint nội bộ có thể khác chữ ký đầu vào raw. Đối chiếu clip chuẩn với output Python theo hai tầng: cùng tensor → so runtime, cùng video → so cả extractor và tiền xử lý. Ghi top-1 agreement và độ lệch xác suất tuyệt đối lớn nhất.
 
 ## Thiết kế benchmark
 

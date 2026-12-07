@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setupServer } from "msw/node";
-import { createClient } from "../dist/index.js";
-import { createMockHandlers, MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID } from "../dist/mock.js";
+import { ApiError, contracts, createClient } from "../dist/index.js";
+import { createMockHandlers, MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "../dist/mock.js";
 
 test("SDK drives the Wave 1 lesson against MSW with account isolation and conflict handling", async () => {
   const server = setupServer(...createMockHandlers());
@@ -33,6 +33,16 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
     await client.saveProgress(lesson.lesson_id, progress);
     assert.equal((await client.saveProgress(lesson.lesson_id, { ...progress, current_position: 0 })).current_position, 1);
     await assert.rejects(client.saveProgress(lesson.lesson_id, { ...progress, locked_revision: 2 }), { status: 409 });
+    const conflictPayload = contracts.errorEnvelope.parse({
+      error: { code: "REVISION_CONFLICT", message: "Locked", request_id: "r1", state: { ...progress, lesson_id: lesson.lesson_id, updated_at: "2026-12-05T00:00:00.000Z" } },
+    });
+    const apiErr = new ApiError(409, conflictPayload.error.code, conflictPayload.error.message, "r1", {
+      state: conflictPayload.error.state,
+      termsVersion: "v2",
+    });
+    assert.equal(apiErr.state?.locked_revision, 1);
+    assert.equal(apiErr.termsVersion, "v2");
+    assert.ok(contracts.signDetail.parse({ ...pilotSigns[0], synonyms: ["trái táo"], confusable_sign_ids: [pilotSigns[1].id] }));
   } finally {
     server.close();
   }

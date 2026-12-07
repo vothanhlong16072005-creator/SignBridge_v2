@@ -10,6 +10,8 @@ export const page = <T extends z.ZodType>(item: T) =>
 export const signSummary = z.object({
   id, gloss: z.string(), meaning_vi: z.string(), topic: z.string(),
   poster_url: z.string().nullable(), practice_available: z.boolean(),
+  synonyms: z.array(z.string()).optional(),
+  confusable_sign_ids: z.array(id).optional(),
 });
 export const mediaInput = z.object({
   kind: z.enum(["video", "poster"]), variant_label: z.string().min(1),
@@ -30,7 +32,10 @@ export const lessonDetail = lesson.extend({ steps: z.array(z.object({
 export const pack = z.object({ pack_id: id, revision, bytes: z.int().nonnegative() });
 export const packManifest = pack.extend({ assets: z.array(z.object({
   uri: z.string(), bytes: z.int().nonnegative(), sha256: z.string().regex(/^[a-f0-9]{64}$/),
-})), model_manifest: z.object({ version: z.string(), uri: z.string().nullable(), fixture_only: z.boolean() }) });
+})), model_manifest: z.object({
+  version: z.string(), uri: z.string().nullable(), fixture_only: z.boolean(),
+  manifests_by_runtime: z.object({ onnx: z.string().optional(), litert: z.string().optional() }).optional(),
+}) });
 export const profile = z.object({ id, display_name: z.string(), role: roleSchema, permissions: z.array(z.string()), settings: z.object({ locale: z.string() }) });
 export const progress = z.object({ lesson_id: id, locked_revision: revision, current_position: z.int().nonnegative(), status, updated_at: z.iso.datetime() });
 export const consent = z.object({ purpose: consentPurposeSchema, scope_key: z.string(), granted: z.boolean(), terms_version: z.string(),
@@ -41,4 +46,9 @@ export const searchInput = z.object({ model_version: z.string().min(1), schema_v
 export const searchResult = z.object({ request_id: id, status: z.enum(["matched","insufficient_signal"]), candidates: z.array(z.object({ sign_id: id, score: z.number().min(0).max(1) })).max(5) });
 export const feedback = z.object({ selected_sign_id: id.nullable() });
 export const versionResult = z.object({ id, revision });
-export const errorEnvelope = z.object({ error: z.object({ code: z.string(), message: z.string(), request_id: z.string() }) });
+export const errorEnvelope = z.object({
+  error: z.object({
+    code: z.string(), message: z.string(), request_id: z.string(),
+    state: progress.optional(), terms_version: z.string().optional(),
+  }),
+});

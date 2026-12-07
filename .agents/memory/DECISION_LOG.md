@@ -5,3 +5,5 @@
 - 05/12/2026 — Dùng kế hoạch nền tảng Gemini làm kiến trúc đề xuất, ưu tiên bài học S23 sớm. Model, runtime và ngưỡng release cần bằng chứng từ pilot.
 
 Đã thống nhất đặc tả Pilot trước scaffold: Firebase Auth cấp ID token, NestJS kiểm token và role trong PostgreSQL; Android dùng expo-sqlite và expo-file-system. API và schema đã bổ sung ngữ cảnh attempt, resume bài, từ đã lưu, consent, media/CMS và feedback. Mốc này cập nhật tài liệu.
+
+- 07/12/2026 (Gate 1) — Hợp nhất các đề xuất hợp đồng Wave 1 theo hướng tương thích ngược (trường tùy chọn): `errorEnvelope`/`ApiError` giữ `state` và `terms_version`; `signSummary`/`signDetail` thêm `synonyms` và `confusable_sign_ids`; `packManifest` thêm `manifests_by_runtime`; `modelManifestSchema` thêm `tensor_signature`, `training_data`, `deployment_scope`, `reference_weights`; `replayAttempts` trong `@signbridge/shared-domain` giới hạn `interval_days` tối đa 36.500 ngày.

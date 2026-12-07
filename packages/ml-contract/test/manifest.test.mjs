@@ -29,3 +29,20 @@ test("manifest rejects feature index aliasing, shape mismatch and false runtime 
   }
   assert.equal(labelMapSchema.safeParse(["apple", "apple"]).success, false);
 });
+
+test("manifest preserves optional tensor_signature, training_data and deployment_scope", () => {
+  const parsed = modelManifestSchema.parse({
+    ...manifest,
+    kind: "trained",
+    runtime: "onnx",
+    tensor_signature: {
+      inputs: [{ name: "landmarks", shape: [1, 6, 6, 3], dtype: "float32" }],
+      outputs: [{ name: "probabilities", shape: [1, 10], dtype: "float32" }],
+    },
+    training_data: { kind: "synthetic", samples_per_label: 32 },
+    deployment_scope: "runtime_parity_only",
+  });
+  assert.equal(parsed.deployment_scope, "runtime_parity_only");
+  assert.equal(parsed.training_data?.kind, "synthetic");
+  assert.equal(parsed.tensor_signature?.inputs[0].name, "landmarks");
+});

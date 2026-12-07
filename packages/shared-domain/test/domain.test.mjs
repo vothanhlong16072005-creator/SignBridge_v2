@@ -59,6 +59,19 @@ test("SM-2 intervals advance using previous ease and UTC timestamps across DST",
   assert.equal(card.due_at,"2026-03-24T10:00:00.000Z");
 });
 
+test("SM-2 caps intervals at 36,500 days and resets on incorrect attempt", () => {
+  const streak = Array.from({ length: 30 }, (_, i) =>
+    pilot(i + 1, { occurred_at: `2026-01-${String((i % 28) + 1).padStart(2, "0")}T10:00:00Z` })
+  );
+  const capped = replayAttempts(streak);
+  assert.equal(capped.reviews[0].repetitions, 30);
+  assert.equal(capped.reviews[0].interval_days, 36_500);
+  assert.ok(Number.isFinite(Date.parse(capped.reviews[0].due_at)));
+  const reset = replayAttempts([...streak, pilot(31, { occurred_at: "2026-02-01T10:00:00Z", outcome: "incorrect" })]);
+  assert.equal(reset.reviews[0].repetitions, 0);
+  assert.equal(reset.reviews[0].interval_days, 1);
+});
+
 test("role mapping and drafts preserve separation of review", () => {
   assert.equal(roleSchema.safeParse("staff").success,false);
   assert.equal(permissionForRole("editor","publish"),false);

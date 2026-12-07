@@ -4,13 +4,13 @@ Base path /api/v1. JSON UTF-8, UUID cho ID, UTC ISO 8601 cho thời gian. Nội 
 
 | Phương thức và đường dẫn | Dữ liệu vào | Kết quả |
 |---|---|---|
-| GET /signs | q, topic, cursor, limit | items gồm id, gloss, meaning_vi, poster_url, practice_available và next_cursor |
-| GET /signs/{id} | id đã xuất bản | nghĩa, variants, media, content_revision, hướng dẫn |
+| GET /signs | q, topic, cursor, limit | items gồm id, gloss, meaning_vi, poster_url, practice_available, tùy chọn synonyms/confusable_sign_ids và next_cursor |
+| GET /signs/{id} | id đã xuất bản | nghĩa, variants, media, content_revision, hướng dẫn, tùy chọn synonyms và confusable_sign_ids |
 | GET /lessons/{id} | revision tùy chọn | danh sách bước theo thứ tự, sign_id, media và model tối thiểu |
 | GET /me/reviews | cursor | từ đến hạn theo skill receptive hoặc expressive |
 | POST /me/attempts | attempt_id, sign_id, lesson_id và lesson_revision nullable, skill, outcome, occurred_at, assisted, model_version nếu có | 201 khi tạo, 200 khi gửi lại cùng payload, 409 khi cùng ID nhưng nội dung khác |
 | POST /reverse-search | model_version, schema_version, landmarks của một lượt | candidates gồm sign_id và score, request_id, hoặc trạng thái insufficient_signal |
-| GET /packs/{id}/manifest | revision tùy chọn | danh sách asset, kích thước, SHA-256 và model manifest |
+| GET /packs/{id}/manifest | revision tùy chọn | danh sách asset, kích thước, SHA-256 và model manifest (kèm `manifests_by_runtime` tùy chọn theo `onnx`/`litert`) |
 | GET /me | Bearer ID token | id, display_name, role, permissions suy từ role, settings (locale) |
 | GET /lessons | cursor | lesson_id, title, revision, pack_id và next_cursor |
 | GET /packs | cursor | pack_id, revision, bytes và next_cursor |
@@ -36,7 +36,7 @@ Ví dụ request ghi nhận luyện tập:
 
 outcome gồm matched, incorrect, insufficient_signal và skipped. Lượt thiếu tín hiệu/skip lưu hoạt động nếu cần nhưng không thưởng XP hay đổi lịch thành thạo. Giao dịch ghi attempt, lịch ôn và XP cùng lúc. Khi đồng bộ trễ, áp dụng lịch theo thời điểm sự kiện và tie-break theo attempt_id để cùng lịch sử cho cùng trạng thái. Máy chủ chuẩn hóa thời gian bất hợp lý. Với lỗi 429 và 503, client giữ hàng đợi rồi retry theo Retry-After hoặc exponential backoff. Lỗi 401 yêu cầu đăng nhập lại đúng tài khoản trước khi gửi.
 
-Lỗi chung: {"error":{"code":"INVALID_LANDMARK_SHAPE","message":"Dữ liệu lượt ký không hợp lệ","request_id":"..."}}. 400 sai định dạng, 403 thiếu quyền, 404 mục không khả dụng, 413 quá cỡ, 422 sai hợp đồng model. Không đưa tọa độ, token hoặc video vào log lỗi. Chốt giới hạn số frame và bytes theo manifest trước khi mở endpoint AI.
+Lỗi chung: `{"error":{"code":"INVALID_LANDMARK_SHAPE","message":"Dữ liệu lượt ký không hợp lệ","request_id":"..."}}` (khi `REVISION_CONFLICT` có thể kèm `state`, khi `TERMS_CHANGED` có thể kèm `terms_version`). 400 sai định dạng, 403 thiếu quyền, 404 mục không khả dụng, 413 quá cỡ, 422 sai hợp đồng model. Không đưa tọa độ, token hoặc video vào log lỗi. Chốt giới hạn số frame và bytes theo manifest trước khi mở endpoint AI.
 
 ## Quy tắc cho client và server
 

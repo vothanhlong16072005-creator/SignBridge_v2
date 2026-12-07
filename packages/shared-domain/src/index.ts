@@ -94,7 +94,8 @@ export function replayAttempts(attempts: readonly Attempt[]): { xp: number; revi
     const quality = attempt.outcome === "incorrect" ? 2 : attempt.assisted ? 3 : 5;
     const ease = previous?.ease ?? 2.5;
     const repetitions = quality < 3 ? 0 : (previous?.repetitions ?? 0) + 1;
-    const interval_days = repetitions <= 1 ? 1 : repetitions === 2 ? 6 : Math.round((previous?.interval_days ?? 1) * ease);
+    const interval_days = repetitions <= 1 ? 1 : repetitions === 2 ? 6
+      : Math.min(36_500, Math.round((previous?.interval_days ?? 1) * ease));
     if (attempt.outcome === "matched") xp += attempt.assisted ? 5 : 10;
     reviews.set(key, {
       sign_id: attempt.sign_id, skill: attempt.skill, interval_days, repetitions,

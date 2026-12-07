@@ -21,3 +21,33 @@ pnpm/Turbo và bốn package v0.1.0 đã có schema, client, mock MSW 10 từ, m
 ## Bàn giao cấu trúc Wave 1
 
 Hai worktree nằm ngang cấp với SignBridge-v2. Đã sửa metadata Git sau khi phát hiện đường dẫn cũ bị lệch và xác minh nhánh A/B từ từng thư mục. Hai checklist Wave 1 được dùng trong chính worktree của agent. Quyền sửa checklist giới hạn theo chủ sở hữu.
+
+## Gate 1 (`gate/wave-1`) — 07/12/2026
+
+- **Nhánh tích hợp:** BASE `fecbcfa0d6a03a6953be942b8bb84cfb722bf80c` · Agent A (`agent-a/wave-1`) `97ee76be1c9450d3380136fe039cff259fcffdc1` · Agent B (`agent-b/wave-1`) `6b2c11602ab59928ee7da2bcd08c0c36ddeeb80d`. Cả hai nhánh đều chỉ sửa đúng phạm vi sở hữu.
+- **Hợp đồng & lockfile đã xử lý tại Gate 1:**
+  - `packages/shared-domain/src/index.ts`: giới hạn `interval_days` SM-2 tối đa 36.500 ngày để tránh tràn `Date` ở chuỗi luyện dài (`+1` unit test).
+  - `packages/api-sdk/src/contracts.ts` & `packages/api-sdk/src/index.ts`: bổ sung tùy chọn `state` (`REVISION_CONFLICT`) và `terms_version` (`TERMS_CHANGED`) vào `errorEnvelope`/`ApiError`; bổ sung tùy chọn `synonyms` và `confusable_sign_ids` vào `signSummary`/`signDetail`; bổ sung tùy chọn `manifests_by_runtime` (`onnx`, `litert`) vào `packManifest.model_manifest`.
+  - `packages/ml-contract/src/index.ts`: bổ sung tùy chọn `reference_weights`, `tensor_signature`, `training_data` (`synthetic` | `real`), `deployment_scope` (`runtime_parity_only` | `learner_practice`) vào `modelManifestSchema`.
+  - Cập nhật `docs/02-API-CONTRACT.md`, `docs/07-AI-EVALUATION.md`, đồng bộ `pnpm-lock.yaml` (`pnpm install --lockfile-only` + `pnpm install --frozen-lockfile`).
+- **Phiên bản SDK / Model & Checksum:**
+  - Workspace packages (`@signbridge/shared-domain`, `@signbridge/ml-contract`, `@signbridge/landmark-core`, `@signbridge/api-sdk`, `@signbridge/api`, `@signbridge/web`): `0.1.0`.
+  - Pilot fixture model trong pack API: `wave0-pilot` (`packages/ml-contract/fixtures/pilot-manifest.json`, 960 bytes, SHA-256 `536ae96d098e529c36fc9d5670b86c45dff20d21afb9399d0ff44f6dce9825d`).
+  - Baseline parity model: `asl-practice-baseline-1` (`deployment_scope: "runtime_parity_only"`, `training_data.kind: "synthetic"`, 32 mẫu/nhãn; Python: `keras==3.11.3`, `tensorflow-cpu==2.20.0`, `onnx==1.19.1`, `onnxruntime==1.23.2`, `ai-edge-litert==2.4.1`, `numpy==1.26.4`; Web: `onnxruntime-web@^1.31.1`):
+    - `practice.onnx`: 4.655 bytes, SHA-256 `ef297d08176f9e67d54e373be50c1cd5c9571256a8a37b9632bacc6f1948005d`
+    - `practice.tflite`: 5.804 bytes, SHA-256 `be7a964cf4ccae60029e87d0cef0e7463f2ecbc86acec13f94bcc6b503318044`
+    - `manifest-onnx.json`: 1.211 bytes, SHA-256 `218894c591c33b61ebf41cc69381066b3a4c19cf381b72fb7412ed49fc64ca8c`
+    - `manifest-litert.json`: 1.237 bytes, SHA-256 `a57b0b889c99f91fd93babd10ec17e963541b1e63716243b15f56415a474adf8`
+    - `golden_fixtures.json`: 22.631 bytes, SHA-256 `b8a32cf6f69d31d90cb627ec4817f4293508b8c6feaff47d75023a8b1f641561`
+    - `labels.json`: 103 bytes, SHA-256 `98b686577cb9c4ab716baf446e5645803e272b28749880cc8d6b4053ab03996a`
+- **Kết quả & Số đo thực tế:**
+  - `pnpm install --frozen-lockfile` + `pnpm check`: 18/18 tác vụ Turbo PASS (`shared-domain` 10, `ml-contract` 3, `landmark-core` 3, `api-sdk` 1, `web` 21/7 file + `next build` 8 route, `api` build/typecheck).
+  - Migration, seed & API integration trên PostgreSQL 16 (Docker `postgres:16-alpine`, DB tạm `signbridge_gate1`): `prisma validate` PASS, `prisma migrate deploy` (`20261207000000_init_v2_schema`) PASS, `prisma db seed` chạy lặp 2 lần không lỗi, `pnpm --filter @signbridge/api test` với `TEST_DATABASE_URL`: 8/8 PASS, 0 skipped (authz 401/403, cách ly A/B, không phản chiếu token, phân trang cursor, lọc draft/revoked, idempotency 201/200/409, race condition, rollback transaction, SM-2 trễ + cap 36.500 ngày, pack manifest & digest fixture).
+  - Web SDK <-> Real NestJS API (`createWebApiClient` -> `apps/api` + Postgres): 10 từ Pilot, tìm `nuoc -> water`, bài học 3 bước, `packManifest` URI, CORS `http://localhost:3000`, 401 khi thiếu token `/me`, 409 `REVISION_CONFLICT` trả `ApiError.state`, 201/200/409 trên `/me/attempts` — PASS.
+  - Python `ml-studio`: `pytest ml-studio/tests` 5/5 PASS; `verify_pilot_fixture.py` PASS; `bundle.py` PASS; `verify_web_fixture.mjs` PASS; `evaluate_parity.py` (4 mẫu golden, Keras vs ONNX Runtime vs LiteRT): `top_1_agreement = 1.0`, `max_absolute_probability_delta = 6.556510925292969e-7` (trên cả `tensor` và `preprocessed`, đạt `< 0,01`).
+  - Web `OnnxInferenceEngine` (`onnxruntime-web` WASM `numThreads=1` trên Windows 11 `win32 10.0.26300 x64`, `11th Gen Intel(R) Core(TM) i5-11400H @ 2.70GHz`, 12 luồng, Node `v22.23.2`) chạy `practice.onnx` thật: 4/4 `top_1_agreement = 1.0`, `maxTensorDiff = 0`, `maxProbDiff = 1.862645149230957e-9`, cold inference `18,28 ms`, warm median `0,109 ms`, warm p95 `0,707 ms` (đạt `<= 80 ms`).
+- **Quyền học liệu, phần hoãn & quyết định mở:**
+  - Galaxy S23 (offline/latency/FPS/nhiệt): **chưa đo** (chuyển Wave 2).
+  - Học liệu video thật có bản quyền & benchmark người ký thật (`macro-F1 >= 0,85`, `false accept <= 5%`): **chưa đo / hoãn** (Pilot dùng `media: []` placeholder; `asl-practice-baseline-1` là baseline tổng hợp `runtime_parity_only`).
+  - Giao diện đăng nhập Firebase Web Auth trên `apps/web`: hoãn sang Wave 2 (hiện mặc định MSW `NEXT_PUBLIC_USE_MOCK_API=true`; khi tắt mock cần cung cấp `token` callback).
+  - Các endpoint CMS `/staff/*` và `/reverse-search*`: thực hiện theo lộ trình Wave 2–3.

@@ -4,9 +4,19 @@ import * as c from "./contracts.js";
 export * as contracts from "./contracts.js";
 
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string, readonly requestId: string | null) {
+  readonly state?: z.infer<typeof c.progress>;
+  readonly termsVersion?: string;
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly requestId: string | null,
+    details?: { state?: z.infer<typeof c.progress>; termsVersion?: string },
+  ) {
     super(message);
     this.name = "ApiError";
+    this.state = details?.state;
+    this.termsVersion = details?.termsVersion;
   }
 }
 type PageQuery = { cursor?: string; limit?: number };
@@ -30,7 +40,13 @@ export function createClient(options: ClientOptions) {
     if (!response.ok) {
       const parsed = c.errorEnvelope.safeParse(await response.json().catch(() => null));
       const details = parsed.success ? parsed.data.error : null;
-      throw new ApiError(response.status, details?.code ?? "HTTP_ERROR", details?.message ?? response.statusText, details?.request_id ?? null);
+      throw new ApiError(
+        response.status,
+        details?.code ?? "HTTP_ERROR",
+        details?.message ?? response.statusText,
+        details?.request_id ?? null,
+        { state: details?.state, termsVersion: details?.terms_version },
+      );
     }
     return schema.parse(response.status === 204 ? undefined : await response.json());
   }
