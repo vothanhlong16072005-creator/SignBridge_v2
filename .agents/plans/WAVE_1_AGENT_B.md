@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task B1.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task B1.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-b/wave-1`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_B.md`, `docs/00-PRD.md`, `docs/01-FEATURES.md`, `docs/04-DESIGN-LINKS.md`, `docs/06-STYLE-GUIDE.md`.
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task B1.1: Khởi tạo `apps/web` (Next.js) + Design Tokens + Nối MSW Mock
+### [x] Task B1.1: Khởi tạo `apps/web` (Next.js) + Design Tokens + Nối MSW Mock
 - **Phạm vi file:** `apps/web/**`
 - **Yêu cầu thực hiện:**
   1. Khởi tạo Next.js (App Router, TypeScript strict, TailwindCSS) trong `apps/web`.
@@ -30,7 +30,7 @@
 
 ---
 
-### [ ] Task B1.2: Layout điều hướng, Trang Học (`/learn`) & Trang Hồ sơ (`/account`)
+### [x] Task B1.2: Layout điều hướng, Trang Học (`/learn`) & Trang Hồ sơ (`/account`)
 - **Phạm vi file:** `apps/web/src/app/(shell)/**`, `apps/web/src/components/layout/**`
 - **Yêu cầu thực hiện:**
   1. Dựng App Shell theo `docs/04-DESIGN-LINKS.md`: thanh điều hướng bên trái trên desktop (Học, Từ điển, Ôn tập, Hồ sơ), tự động chuyển gọn gàng trên màn hình hẹp (360px, 768px, 1280px).
@@ -44,7 +44,7 @@
 
 ---
 
-### [ ] Task B1.3: Xây dựng Từ điển (`/dictionary` & `/dictionary/[id]`)
+### [x] Task B1.3: Xây dựng Từ điển (`/dictionary` & `/dictionary/[id]`)
 - **Phạm vi file:** `apps/web/src/app/(shell)/dictionary/**`, `apps/web/src/components/video/**`
 - **Yêu cầu thực hiện:**
   1. Component `SignVideoPlayer`: placeholder giữ tỷ lệ khung hình tránh giật bố cục, hỗ trợ phát/dừng, tua chậm `0.5x`, lặp đoạn (loop), điều khiển được bằng phím Tab/Enter/Space.
@@ -57,7 +57,7 @@
 
 ---
 
-### [ ] Task B1.4: Xây dựng luồng Bài học (`/learn/[lessonId]`) & Ôn tập (`/review`)
+### [x] Task B1.4: Xây dựng luồng Bài học (`/learn/[lessonId]`) & Ôn tập (`/review`)
 - **Phạm vi file:** `apps/web/src/app/(shell)/learn/[lessonId]/**`, `apps/web/src/app/(shell)/review/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt tuần tự 4 bước học cho mỗi từ theo `docs/01-FEATURES.md`: Xem video mẫu $\rightarrow$ Chọn nghĩa giữa các đáp án dễ nhầm $\rightarrow$ Ẩn mẫu và tự nhớ $\rightarrow$ Mở camera luyện ký hiệu.
@@ -71,7 +71,7 @@
 
 ---
 
-### [ ] Task B1.5: Xây dựng Edge AI Web Worker (MediaPipe + ONNX Runtime Web)
+### [x] Task B1.5: Xây dựng Edge AI Web Worker (MediaPipe + ONNX Runtime Web)
 - **Phạm vi file:** `apps/web/src/workers/**`, `apps/web/src/lib/inference/**`
 - **Yêu cầu thực hiện:**
   1. Tạo Web Worker tách khỏi main thread để tải model `.onnx` (qua `onnxruntime-web` WASM) và chạy tiền xử lý bằng `@signbridge/landmark-core`.
@@ -85,7 +85,7 @@
 
 ---
 
-### [ ] Task B1.6: Xây dựng Máy trạng thái Practice Camera
+### [x] Task B1.6: Xây dựng Máy trạng thái Practice Camera
 - **Phạm vi file:** `apps/web/src/components/practice/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt đầy đủ máy trạng thái từ `docs/01-FEATURES.md`: `permission_prompt` $\rightarrow$ `preview` $\rightarrow$ `ready` $\rightarrow$ `recording` $\rightarrow$ `processing` $\rightarrow$ `matched` / `mismatch` / `insufficient_signal`.
@@ -99,7 +99,7 @@
 
 ---
 
-### [ ] Task B1.7: Kiểm thử tổng thể cuối Wave 1 (Agent B)
+### [x] Task B1.7: Kiểm thử tổng thể cuối Wave 1 (Agent B)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/web typecheck`, `pnpm --filter ./apps/web test`, `pnpm --filter ./apps/web build`.
   2. Kiểm tra điều hướng bàn phím, trạng thái không có camera và responsive trên 3 kích thước 360 / 768 / 1280px.

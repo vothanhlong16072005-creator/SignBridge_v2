@@ -1,5 +1,41 @@
 {
   "name": "@signbridge/web",
   "private": true,
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@signbridge/api-sdk": "workspace:*",
+    "@signbridge/landmark-core": "workspace:*",
+    "@signbridge/ml-contract": "workspace:*",
+    "@signbridge/shared-domain": "workspace:*",
+    "lucide-react": "^0.511.0",
+    "msw": "2.12.4",
+    "next": "^15.3.3",
+    "onnxruntime-web": "^1.31.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.0",
+    "@types/node": "22.18.6",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "autoprefixer": "^10.4.21",
+    "jsdom": "^26.1.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "typescript": "5.9.3",
+    "vitest": "^3.1.3"
+  }
 }
