@@ -86,7 +86,7 @@
 
 ---
 
-### [ ] Task A1.6: Dựng `ml-studio/` — Xuất model Tầng 1 & Tạo Golden Fixtures
+### [x] Task A1.6: Dựng `ml-studio/` — Xuất model Tầng 1 & Tạo Golden Fixtures
 - **Phạm vi file:** `ml-studio/**`
 - **Yêu cầu thực hiện:**
   1. Thiết lập môi trường Python (`pyproject.toml` hoặc `requirements.txt`) và script tải/xác minh mô hình Tầng 1 (`hoyso48` 1D-CNN + Transformer hoặc baseline đối chứng).
