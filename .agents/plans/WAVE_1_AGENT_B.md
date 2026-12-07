@@ -57,7 +57,7 @@
 
 ---
 
-### [ ] Task B1.4: Xây dựng luồng Bài học (`/learn/[lessonId]`) & Ôn tập (`/review`)
+### [x] Task B1.4: Xây dựng luồng Bài học (`/learn/[lessonId]`) & Ôn tập (`/review`)
 - **Phạm vi file:** `apps/web/src/app/(shell)/learn/[lessonId]/**`, `apps/web/src/app/(shell)/review/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt tuần tự 4 bước học cho mỗi từ theo `docs/01-FEATURES.md`: Xem video mẫu $\rightarrow$ Chọn nghĩa giữa các đáp án dễ nhầm $\rightarrow$ Ẩn mẫu và tự nhớ $\rightarrow$ Mở camera luyện ký hiệu.
