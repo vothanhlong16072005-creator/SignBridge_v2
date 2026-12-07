@@ -12,6 +12,7 @@ import {
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import { PracticeCameraPanel } from "@/components/practice/PracticeCameraPanel";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
 
 type SignDetail = z.infer<typeof contracts.signDetail>;
@@ -235,13 +236,14 @@ export function SignDetailView({ signId }: { signId: string }) {
           aria-label="Khu vực luyện từ từ điển"
           className="rounded-panel border border-border bg-surface p-6 shadow-sm"
         >
-          <p className="text-sm font-semibold text-primary">
-            Sẵn sàng luyện từ {sign.gloss.toUpperCase()}
-          </p>
-          <p className="mt-1 text-sm text-ink-muted">
-            Lượt luyện từ từ điển sẽ gửi ngữ cảnh độc lập (không tính vào tiến
-            độ bài học). Khung camera luyện tập sẽ mở tại đây.
-          </p>
+          <PracticeCameraPanel
+            signId={sign.id}
+            targetGloss={sign.gloss}
+            targetMeaningVi={sign.meaning_vi}
+            lessonId={null}
+            lessonRevision={null}
+            onContinueWithoutCamera={() => setPracticeOpen(false)}
+          />
         </section>
       ) : null}
     </div>

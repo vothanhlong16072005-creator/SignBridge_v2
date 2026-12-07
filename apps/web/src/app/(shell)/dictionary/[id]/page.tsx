@@ -8,3 +8,4 @@ export default async function DictionaryDetailPage({
   const { id } = await params;
   return <SignDetailView signId={id} />;
 }
+

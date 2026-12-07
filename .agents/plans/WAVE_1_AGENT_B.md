@@ -85,7 +85,7 @@
 
 ---
 
-### [ ] Task B1.6: Xây dựng Máy trạng thái Practice Camera
+### [x] Task B1.6: Xây dựng Máy trạng thái Practice Camera
 - **Phạm vi file:** `apps/web/src/components/practice/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt đầy đủ máy trạng thái từ `docs/01-FEATURES.md`: `permission_prompt` $\rightarrow$ `preview` $\rightarrow$ `ready` $\rightarrow$ `recording` $\rightarrow$ `processing` $\rightarrow$ `matched` / `mismatch` / `insufficient_signal`.

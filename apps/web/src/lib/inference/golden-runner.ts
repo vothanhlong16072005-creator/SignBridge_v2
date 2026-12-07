@@ -180,3 +180,4 @@ export function verifyGoldenFixture(): GoldenVerificationReport {
     topProb: prediction.confidence,
   };
 }
+

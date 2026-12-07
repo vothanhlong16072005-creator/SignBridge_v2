@@ -90,7 +90,7 @@ describe("Lesson flow with revision locking and Review queue", () => {
     );
     await user.click(
       screen.getByRole("button", {
-        name: /Từ chối camera — Tiếp tục không cần camera/i,
+        name: /Tiếp tục học không cần camera/i,
       }),
     );
 

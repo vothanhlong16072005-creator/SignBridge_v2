@@ -39,3 +39,4 @@ export type InferenceWorkerResponse =
   | { type: "result"; requestId: string; prediction: InferencePrediction }
   | { type: "dropped"; requestId: string; droppedCount: number }
   | { type: "error"; requestId?: string; message: string };
+

@@ -123,3 +123,4 @@ self.onmessage = (event: MessageEvent<InferenceWorkerRequest>) => {
     onnxEngine = null;
   }
 };
+

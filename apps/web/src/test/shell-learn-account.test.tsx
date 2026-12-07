@@ -106,3 +106,4 @@ describe("AppShell, /learn dashboard, and /account page", () => {
     expect(trainingSwitch).toHaveAttribute("aria-checked", "false");
   });
 });
+

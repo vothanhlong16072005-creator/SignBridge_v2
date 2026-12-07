@@ -17,6 +17,7 @@ import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import { PracticeCameraPanel } from "@/components/practice/PracticeCameraPanel";
 import { createUuidV4 } from "@/lib/utils/uuid";
 
 type LessonDetail = z.infer<typeof contracts.lessonDetail>;
@@ -114,8 +115,6 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     text: string;
   } | null>(null);
   const [recallRevealed, setRecallRevealed] = useState(false);
-  const [cameraDeclined, setCameraDeclined] = useState(false);
-  const [practiceStatus, setPracticeStatus] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const loadLesson = useCallback(async () => {
@@ -241,8 +240,6 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     setSelectedChoice(null);
     setQuizFeedback(null);
     setRecallRevealed(false);
-    setCameraDeclined(false);
-    setPracticeStatus(null);
   };
 
   const transitionSubStep = async (nextSubStep: LessonSubStep) => {
@@ -681,59 +678,18 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">
                 Bước 4 · Luyện ký hiệu
               </p>
-              <h2 className="text-[24px] font-semibold leading-[32px] text-ink">
-                Thực hành: {activeSign.gloss.toUpperCase()}
-              </h2>
-              <p className="text-sm leading-6 text-ink-muted">
-                Camera chỉ xử lý cục bộ trên trình duyệt. Nếu từ chối hoặc chưa
-                có camera, bạn vẫn hoàn tất được phần Hiểu ký hiệu của bài học.
-              </p>
-
-              {practiceStatus ? (
-                <div
-                  role="status"
-                  className="rounded-input border border-success/30 bg-success-bg p-3 text-sm font-medium text-success"
-                >
-                  {practiceStatus}
-                </div>
-              ) : null}
-
-              {cameraDeclined ? (
-                <div className="rounded-input border border-warning/30 bg-warning-bg p-4 text-sm text-warning">
-                  Đã ghi nhận bạn không dùng camera ở lượt này. Phần Hiểu ký
-                  hiệu vẫn được lưu đầy đủ.
-                </div>
-              ) : null}
-
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => {
-                    setPracticeStatus(
-                      `Đã nhận ra ${activeSign.gloss.toUpperCase()} (${activeSign.meaning_vi}).`,
-                    );
-                    void advanceToNextWord("matched");
-                  }}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-input bg-primary px-5 py-3 text-base font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
-                >
-                  <Camera className="h-5 w-5" aria-hidden="true" />
-                  <span>Hoàn tất lượt luyện</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => {
-                    setCameraDeclined(true);
-                    void advanceToNextWord("skipped");
-                  }}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-canvas"
-                >
-                  <CameraOff className="h-4 w-4" aria-hidden="true" />
-                  <span>Từ chối camera — Tiếp tục không cần camera</span>
-                </button>
-              </div>
+              <PracticeCameraPanel
+                signId={activeSign.id}
+                targetGloss={activeSign.gloss}
+                targetMeaningVi={activeSign.meaning_vi}
+                lessonId={state.lesson.lesson_id}
+                lessonRevision={state.lockedRevision}
+                assisted={assisted}
+                onContinueAfterMatch={() => void advanceToNextWord("matched")}
+                onContinueWithoutCamera={() =>
+                  void advanceToNextWord("skipped")
+                }
+              />
             </div>
           ) : null}
         </section>

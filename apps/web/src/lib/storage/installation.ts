@@ -28,3 +28,4 @@ export function getOrCreateInstallationId(): string {
     return generateUuidV4();
   }
 }
+

@@ -8,3 +8,4 @@ export default async function LessonDetailPage({
   const { lessonId } = await params;
   return <LessonRunner lessonId={lessonId} />;
 }
+
