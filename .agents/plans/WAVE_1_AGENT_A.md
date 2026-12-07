@@ -57,7 +57,7 @@
 
 ---
 
-### [ ] Task A1.4: Cài đặt `POST /api/v1/me/attempts` (Idempotency + Transaction SM-2)
+### [x] Task A1.4: Cài đặt `POST /api/v1/me/attempts` (Idempotency + Transaction SM-2)
 - **Phạm vi file:** `apps/api/src/attempts/**`
 - **Yêu cầu thực hiện:**
   1. Xác thực payload bằng schema từ `@signbridge/shared-domain`, tính `payload_hash`.
