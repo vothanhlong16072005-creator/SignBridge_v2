@@ -104,7 +104,7 @@
 
 ---
 
-### [ ] Task B2.6: Kiểm thử thực địa trên Galaxy S23 (Chế độ máy bay) & Đồng bộ lên Web
+### [x] Task B2.6: Kiểm thử thực địa trên Galaxy S23 (Chế độ máy bay) & Đồng bộ lên Web
 - **Phạm vi file:** `apps/mobile/**`, `.agents/plans/WAVE_2_AGENT_B.md`
 - **Yêu cầu thực hiện:**
   1. Trên **Galaxy S23 thật** (hoặc ghi nhận rõ `"chưa đo"` nếu không có thiết bị kết nối, **tuyệt đối không dùng số giả lập**):
