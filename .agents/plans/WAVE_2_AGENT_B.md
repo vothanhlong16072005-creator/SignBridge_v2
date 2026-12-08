@@ -53,7 +53,7 @@
 
 ---
 
-### [ ] Task B2.3: `apps/mobile` — Khởi tạo Expo Development Build & Nền tảng Monorepo
+### [x] Task B2.3: `apps/mobile` — Khởi tạo Expo Development Build & Nền tảng Monorepo
 - **Phạm vi file:** `apps/mobile/**`
 - **Yêu cầu thực hiện:**
   1. Khởi tạo dự án Expo (TypeScript strict, Development Build workflow) trong `apps/mobile`, tuân thủ baseline `apps/mobile/android-toolchain.properties` (`compileSdk=36`, `targetSdk=36`, `buildToolsVersion=36.0.0`, `javaVersion=17`).
