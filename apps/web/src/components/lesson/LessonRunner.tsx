@@ -23,6 +23,7 @@ import { createUuidV4 } from "@/lib/utils/uuid";
 type LessonDetail = z.infer<typeof contracts.lessonDetail>;
 type SignSummary = z.infer<typeof contracts.signSummary>;
 type SignDetail = z.infer<typeof contracts.signDetail>;
+type ProgressRecord = z.infer<typeof contracts.progress>;
 
 export type LessonSubStep = "watch" | "quiz" | "recall" | "practice";
 
@@ -117,6 +118,17 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
   const [recallRevealed, setRecallRevealed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  const resolveConflictState = useCallback(
+    async (err: ApiError): Promise<ProgressRecord | null> => {
+      if (err.state) {
+        return err.state;
+      }
+      const refreshed = await client.progress().catch(() => null);
+      return refreshed?.items.find((p) => p.lesson_id === lessonId) ?? null;
+    },
+    [client, lessonId],
+  );
+
   const loadLesson = useCallback(async () => {
     setState({ status: "loading" });
     try {
@@ -132,8 +144,8 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
 
       const existing = progressRes.items.find((p) => p.lesson_id === lessonId);
       const lockedRevision = existing?.locked_revision;
-      const lesson = await client.lesson(lessonId, lockedRevision);
-      const effectiveRevision = lockedRevision ?? lesson.revision;
+      let lesson = await client.lesson(lessonId, lockedRevision);
+      let effectiveRevision = lockedRevision ?? lesson.revision;
 
       let currentPosition = 0;
       let completed = false;
@@ -158,11 +170,15 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
           });
         } catch (err) {
           if (err instanceof ApiError && err.status === 409) {
-            const refreshed = await client.progress();
-            const serverProg = refreshed.items.find(
-              (p) => p.lesson_id === lessonId,
-            );
+            const serverProg = await resolveConflictState(err);
             if (serverProg) {
+              effectiveRevision = serverProg.locked_revision;
+              if (serverProg.locked_revision !== lesson.revision) {
+                lesson = await client.lesson(
+                  lessonId,
+                  serverProg.locked_revision,
+                );
+              }
               revisionNotice = `Đã đồng bộ phiên bản bài học v${serverProg.locked_revision} từ máy chủ.`;
               currentPosition = Math.min(
                 serverProg.current_position,
@@ -202,7 +218,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
         message: "Không thể tải nội dung bài học. Vui lòng thử lại.",
       });
     }
-  }, [client, lessonId]);
+  }, [client, lessonId, resolveConflictState]);
 
   useEffect(() => {
     void loadLesson();
@@ -242,6 +258,50 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     setRecallRevealed(false);
   };
 
+  const applyServerConflict = useCallback(
+    async (
+      serverProg: ProgressRecord,
+      currentLesson: LessonDetail,
+      currentRevision: number,
+    ) => {
+      let nextLesson = currentLesson;
+      if (serverProg.locked_revision !== currentRevision) {
+        nextLesson = await client
+          .lesson(currentLesson.lesson_id, serverProg.locked_revision)
+          .catch(() => currentLesson);
+      }
+      const nextPos = Math.min(
+        serverProg.current_position,
+        Math.max(0, nextLesson.steps.length - 1),
+      );
+      const nextStep = nextLesson.steps[nextPos];
+      const nextDetail = nextStep
+        ? await client.sign(nextStep.sign_id).catch(() => null)
+        : null;
+
+      resetPhaseUi();
+      setState((prev) =>
+        prev.status === "ready"
+          ? {
+              ...prev,
+              lesson: nextLesson,
+              lockedRevision: serverProg.locked_revision,
+              currentPosition: nextPos,
+              subStep: readStoredSubStep(
+                nextLesson.lesson_id,
+                serverProg.locked_revision,
+                nextPos,
+              ),
+              completed: serverProg.status === "completed",
+              currentSignDetail: nextDetail,
+              revisionNotice: `Đã đồng bộ phiên bản bài học v${serverProg.locked_revision} từ máy chủ.`,
+            }
+          : prev,
+      );
+    },
+    [client],
+  );
+
   const transitionSubStep = async (nextSubStep: LessonSubStep) => {
     if (state.status !== "ready") return;
     writeStoredSubStep(
@@ -257,8 +317,18 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
         current_position: state.currentPosition,
         status: "in_progress",
       });
-    } catch {
-      // Keep learner flowing even if transient save conflict occurs
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        const serverProg = await resolveConflictState(err);
+        if (serverProg) {
+          await applyServerConflict(
+            serverProg,
+            state.lesson,
+            state.lockedRevision,
+          );
+          return;
+        }
+      }
     }
     setState((prev) =>
       prev.status === "ready" ? { ...prev, subStep: nextSubStep } : prev,
@@ -319,11 +389,26 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
       const nextPos = state.currentPosition + 1;
       const isDone = nextPos >= state.lesson.steps.length;
 
-      await client.saveProgress(state.lesson.lesson_id, {
-        locked_revision: state.lockedRevision,
-        current_position: nextPos,
-        status: isDone ? "completed" : "in_progress",
-      });
+      try {
+        await client.saveProgress(state.lesson.lesson_id, {
+          locked_revision: state.lockedRevision,
+          current_position: nextPos,
+          status: isDone ? "completed" : "in_progress",
+        });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 409) {
+          const serverProg = await resolveConflictState(err);
+          if (serverProg) {
+            await applyServerConflict(
+              serverProg,
+              state.lesson,
+              state.lockedRevision,
+            );
+            return;
+          }
+        }
+        throw err;
+      }
 
       if (isDone) {
         setState((prev) =>
