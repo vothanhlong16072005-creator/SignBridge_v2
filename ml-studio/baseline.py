@@ -18,16 +18,16 @@ BUNDLE = ARTIFACTS / MODEL_VERSION
 LABEL_SOURCE = ARTIFACTS.parents[1] / "packages/ml-contract/fixtures/pilot-labels.json"
 
 
-def preprocess(frames, mirrored: bool) -> np.ndarray:
+def preprocess(frames, mirrored: bool, indices=INDICES, input_shape=INPUT_SHAPE) -> np.ndarray:
     """Match landmark-core's uniform sampling, unmirror, fill and padding."""
     if not frames:
         raise ValueError("Expected a nonempty capture")
-    tensor = np.zeros(INPUT_SHAPE, dtype=np.float32)
-    samples = min(len(frames), INPUT_SHAPE[0])
+    tensor = np.zeros(input_shape, dtype=np.float32)
+    samples = min(len(frames), input_shape[0])
     for time in range(samples):
         position = math.floor(time * (len(frames) - 1) / (samples - 1) + 0.5) if samples > 1 else 0
         points = dict(frames[position])
-        for feature, index in enumerate(INDICES):
+        for feature, index in enumerate(indices):
             coordinates = points.get(index)
             if coordinates is None:
                 continue

@@ -49,7 +49,8 @@
 
 ---
 
-### [ ] Task A2.3: Nâng cấp `ml-studio` sang Checkpoint thật & Artifact LiteRT cho S23
+### [x] Task A2.3: Nâng cấp `ml-studio` sang Checkpoint thật & Artifact LiteRT cho S23
+Bundle `asl-practice-popsign-1` ở phạm vi `runtime_parity_only`. Macro-F1 đạt 0,8189 (mục tiêu 0,85), false accept 2,60% (5/192), parity top-1 đạt 100% trên 4 golden fixture ở Keras, ONNX Runtime, LiteRT và ONNX Web. Hoãn tinh chỉnh đến khi có dữ liệu Pilot thực tế từ người ký mới.
 - **Phạm vi file:** `ml-studio/**`
 - **Yêu cầu thực hiện:**
   1. Xác minh nguồn, quyền sử dụng (license) và tích hợp mô hình thật cho Tầng 1 (`hoyso48` ISLR hoặc baseline có thể tái hiện trên tập dữ liệu pilot 10–15 nhãn). Tách người ký theo `identity` giữa tập tuning và tập test.
