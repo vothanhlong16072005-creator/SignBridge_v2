@@ -66,7 +66,7 @@
 
 ---
 
-### [ ] Task B2.4: `apps/mobile` — Offline Pack Staging, Atomic Swap (`expo-file-system`) & SQLite Outbox (`expo-sqlite`)
+### [x] Task B2.4: `apps/mobile` — Offline Pack Staging, Atomic Swap (`expo-file-system`) & SQLite Outbox (`expo-sqlite`)
 - **Phạm vi file:** `apps/mobile/src/storage/**`, `apps/mobile/src/sync/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Thiết kế schema `expo-sqlite` và repository tách hoàn toàn theo `firebase_uid`:
