@@ -17,6 +17,7 @@ export const publicSignSelection = {
   id: true,
   published: { include: { media: publicMedia } },
   labels: { where: { model: { role: "practice" } }, select: { label_index: true }, take: 1 },
+  aliases: { select: { normalized_alias: true }, orderBy: { normalized_alias: "asc" } },
 } satisfies Prisma.SignSelect;
 
 type PublicSign = Prisma.SignGetPayload<{ select: typeof publicSignSelection }>;
@@ -41,13 +42,14 @@ export function notFound(): never {
   throw new ApiError(404, "NOT_FOUND", "The resource is unavailable");
 }
 
-export function signSummary({ id, published, labels }: PublicSign) {
+export function signSummary({ id, published, labels, aliases }: PublicSign) {
   if (!published) return notFound();
   const { gloss, meaning_vi, topic, media } = published;
   const poster = media.find(item => item.kind === "poster" && item.is_primary);
   return {
     id, gloss, meaning_vi, topic, poster_url: poster ? mediaUrl(poster.asset.object_key) : null,
     practice_available: labels.length > 0,
+    ...(aliases.length && { synonyms: [...new Set(aliases.map(alias => alias.normalized_alias))] }),
   };
 }
 

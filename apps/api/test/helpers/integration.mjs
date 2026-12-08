@@ -14,10 +14,15 @@ export async function integrationApp(t) {
   const previousUrl = process.env.DATABASE_URL;
   process.env.DATABASE_URL = databaseUrl;
   const app = await createApp();
+  const cleanups = [];
   t.after(async () => {
-    await app.close();
-    if (previousUrl === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = previousUrl;
+    try {
+      for (const cleanup of cleanups.reverse()) await cleanup();
+    } finally {
+      await app.close();
+      if (previousUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousUrl;
+    }
   });
   const database = app.get(Database);
   const sessions = new Map();
@@ -27,9 +32,9 @@ export async function integrationApp(t) {
   });
   await app.listen(0, "127.0.0.1");
   const baseUrl = (await app.getUrl()) + "/api/v1";
-  const request = (path, { token, body, method } = {}) => fetch(baseUrl + path, {
+  const request = (path, { token, body, method, headers } = {}) => fetch(baseUrl + path, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { ...(token && { authorization: "Bearer " + token }), ...(body !== undefined && { "content-type": "application/json" }) },
+    headers: { ...headers, ...(token && { authorization: "Bearer " + token }), ...(body !== undefined && { "content-type": "application/json" }) },
   });
   async function account(role = "learner", enrolled = true) {
     const uid = "integration-" + randomUUID();
@@ -44,5 +49,5 @@ export async function integrationApp(t) {
       sdk: createClient({ baseUrl, token: () => token }),
     };
   }
-  return { database, request, account, sdk: createClient({ baseUrl }) };
+  return { database, request, account, sdk: createClient({ baseUrl }), onCleanup: callback => cleanups.push(callback) };
 }

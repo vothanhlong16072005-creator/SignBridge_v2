@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task A2.1: API CMS Nội bộ (`/api/v1/staff/*`) & Thu hồi quyền Media
+### [x] Task A2.1: API CMS Nội bộ (`/api/v1/staff/*`) & Thu hồi quyền Media
 - **Phạm vi file:** `apps/api/src/staff/**`, `apps/api/src/signs/**`, `apps/api/src/auth/**`, `apps/api/test/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt phân quyền Role Guard ở server dựa trên `permissionForRole` từ `@signbridge/shared-domain` (`editor`/`admin` cho tạo/sửa nháp và media; `reviewer`/`admin` cho publish và revoke; bỏ qua role trong body/header).

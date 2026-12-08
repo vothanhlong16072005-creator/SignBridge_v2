@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
+import { Controller, Get, Header, Param, Query } from "@nestjs/common";
 import { z } from "zod";
 import { Database } from "../auth/database.js";
 import { pageOf, pageQuery, readCursor, revision, uuid } from "../http/pagination.js";
@@ -26,6 +26,7 @@ export class LessonsController {
   }
 
   @Get(":id")
+  @Header("Cache-Control", "no-store")
   async detail(@Param("id", new ZodPipe(uuid)) id: string, @Query(new ZodPipe(detailQuery)) query: z.infer<typeof detailQuery>) {
     const item = await this.database.lessonRevision.findFirst({
       where: { lesson_id: id, revision: query.revision, ...publicLessonsAt() },

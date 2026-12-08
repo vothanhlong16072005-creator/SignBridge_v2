@@ -15,7 +15,7 @@ export async function createApp(module: Type<unknown> = AppModule) {
   if (config.CORS_ORIGINS.length) {
     app.enableCors({
       origin: config.CORS_ORIGINS,
-      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+      methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
       exposedHeaders: ["X-Request-Id"],
     });
   }
