@@ -98,7 +98,7 @@ Bundle `asl-practice-popsign-1` ở phạm vi `runtime_parity_only`. Macro-F1 đ
 
 ---
 
-### [ ] Task A2.6: Kiểm thử tổng thể cuối Wave 2 (Agent A)
+### [x] Task A2.6: Kiểm thử tổng thể cuối Wave 2 (Agent A)
 - **Yêu cầu thực hiện:**
   1. Chạy lại toàn bộ `pnpm --filter ./apps/api typecheck`, `pnpm --filter ./apps/api build`, `pnpm --filter ./apps/api test` (với `TEST_DATABASE_URL`, **0 skipped**), `pytest ml-studio/tests`, `python ml-studio/evaluate_parity.py`, `node ml-studio/verify_web_fixture.mjs` và script diễn tập backup/restore.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/api/**`, `ml-studio/**`, `infra/**` và `.agents/plans/WAVE_2_AGENT_A.md`.
