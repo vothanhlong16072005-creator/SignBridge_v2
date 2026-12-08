@@ -10,7 +10,7 @@ Base path /api/v1. JSON UTF-8, UUID cho ID, UTC ISO 8601 cho thời gian. Nội 
 | GET /me/reviews | cursor | từ đến hạn theo skill receptive hoặc expressive |
 | POST /me/attempts | attempt_id, sign_id, lesson_id và lesson_revision nullable, skill, outcome, occurred_at, assisted, model_version nếu có | 201 khi tạo, 200 khi gửi lại cùng payload, 409 khi cùng ID nhưng nội dung khác |
 | POST /reverse-search | model_version, schema_version, landmarks của một lượt | candidates gồm sign_id và score, request_id, hoặc trạng thái insufficient_signal |
-| GET /packs/{id}/manifest | revision tùy chọn | danh sách asset, kích thước, SHA-256 và model manifest (kèm `manifests_by_runtime` tùy chọn theo `onnx`/`litert`) |
+| GET /packs/{id}/manifest | revision tùy chọn | danh sách asset, kích thước, SHA-256, header `Content-Digest` và model manifest (kèm `manifests_by_runtime` tùy chọn theo `onnx`/`litert`; URI gốc phân giải theo origin API, tên tệp bundle phân giải theo manifest runtime) |
 | GET /me | Bearer ID token | id, display_name, role, permissions suy từ role, settings (locale) |
 | GET /lessons | cursor | lesson_id, title, revision, pack_id và next_cursor |
 | GET /packs | cursor | pack_id, revision, bytes và next_cursor |
@@ -21,11 +21,13 @@ Base path /api/v1. JSON UTF-8, UUID cho ID, UTC ISO 8601 cho thời gian. Nội 
 | DELETE /me/saved-signs/{sign_id} | sign_id | 204 kể cả khi đã bỏ lưu |
 | GET /me/consents | scope_key nếu cần | trạng thái theo purpose, scope_key, terms_version và thời hạn |
 | PUT /me/consents/{purpose} | scope_key, granted (boolean), terms_version | 200 trạng thái đã lưu, 409 khi cấp theo điều khoản cũ |
-| POST /staff/signs | gloss, meaning_vi, topic | 201 mục draft |
-| PATCH /staff/signs/{id} | thay đổi nháp, expected_revision | 200 revision mới |
-| POST /staff/signs/{id}/media | kind, variant_label, is_primary, object_key, source, rights_scope | 201 asset nháp |
-| PATCH /staff/media/{id} | metadata và expected_revision của mục từ | 200 revision mới |
-| POST /staff/media/{id}/revoke | lý do | 200 revoked_at, loại asset khỏi phân phối tiếp theo |
+| GET /staff/signs | status tùy chọn (`draft`/`published`/`retired`), cursor, limit | danh sách mục từ cho biên tập/duyệt kèm `revision`, `status`, `last_edited_by`, `media` |
+| GET /staff/signs/{id} | id mục từ (editor/reviewer/admin) | chi tiết revision hiện hành của mục từ kèm `instructions_vi`, `last_edited_by` và danh sách `media` |
+| POST /staff/signs | gloss, meaning_vi, topic, instructions_vi tùy chọn | 201 mục draft |
+| PATCH /staff/signs/{id} | thay đổi nháp (kèm instructions_vi tùy chọn), expected_revision | 200 revision mới |
+| POST /staff/signs/{id}/media | kind, variant_label, is_primary, object_key, source, rights_scope, sha256, bytes, expected_revision tùy chọn | 201 asset nháp kèm `revision`, `sha256`, `bytes` |
+| PATCH /staff/media/{id} | metadata (sha256 & bytes cùng nhau nếu đổi nội dung) và expected_revision của mục từ | 200 asset/revision mới (tạo bản sao nháp nếu asset đã duyệt) |
+| POST /staff/media/{id}/revoke | lý do | 200 revoked_at, revoke_reason, loại asset khỏi phân phối tiếp theo |
 | POST /reverse-search/{request_id}/feedback | selected_sign_id hoặc null cho “không phù hợp” | 201 lần đầu, 200 nếu gửi lại cùng lựa chọn |
 | POST /staff/signs/{id}/publish | expected_revision | revision mới, 409 nếu có sửa đồng thời |
 

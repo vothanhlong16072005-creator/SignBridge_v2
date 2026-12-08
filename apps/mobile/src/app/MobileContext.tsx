@@ -150,12 +150,13 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       await downloadAndActivatePack({
         uid: activeUid,
         packId,
+        baseUrl: env.apiBaseUrl,
         client,
         repo,
         fs: packFs,
       });
     },
-    [activeUid, client, packFs, repo],
+    [activeUid, client, env.apiBaseUrl, packFs, repo],
   );
 
   const signInWithEmail = useCallback(

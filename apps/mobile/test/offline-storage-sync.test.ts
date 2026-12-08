@@ -533,4 +533,116 @@ describe("Task B2.4: Offline SQLite outbox, staging atomic pack swap, and SyncWo
 
     await executor.closeAsync();
   });
+
+  it("resolves root-relative pack URIs and relative runtime bundle filenames, and rejects corrupted SHA-256", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "sb-pack-rel-"));
+    const executor = createNodeSqliteExecutor();
+    const repo = new OfflineRepository(executor);
+    await repo.init();
+
+    const apiOrigin = "http://127.0.0.1:3001";
+    const apiBaseUrl = `${apiOrigin}/api/v1`;
+    const assetBytes = Buffer.from("video-relative-bytes");
+    const tfliteBytes = Buffer.from("tflite-relative-bytes");
+    const labelsBytes = Buffer.from(JSON.stringify(["APPLE", "BIRD"]));
+    const manifestJson = Buffer.from(
+      JSON.stringify({
+        version: "asl-practice-popsign-1",
+        task: "practice",
+        kind: "trained",
+        runtime: "litert",
+        license: "Apache-2.0",
+        artifact: { uri: "practice.tflite", sha256: sha256(tfliteBytes), bytes: tfliteBytes.length },
+        label_map: { uri: "labels.json", sha256: sha256(labelsBytes), bytes: labelsBytes.length },
+        golden: { uri: "golden_fixtures.json", sha256: sha256(Buffer.from("{}")), bytes: 2 },
+        landmark_indices: [0, 1],
+        input_shape: [4, 2, 3],
+        output_classes: 2,
+        coordinate_axes: "xyz",
+        frame_sampling: "uniform_endpoints",
+        normalization: "identity",
+        mirror: "unmirror_x",
+        padding: "zero_end",
+        missing_value_fill: 0,
+        confidence_threshold: 0.7,
+        benchmarked_devices: [],
+      }),
+    );
+
+    const remoteBlobs = new Map<string, Buffer>([
+      [`${apiOrigin}/api/v1/packs/${PILOT_PACK_ID}/revisions/3/assets/11111111-1111-4111-8111-111111111111`, assetBytes],
+      [`${apiOrigin}/api/v1/packs/${PILOT_PACK_ID}/models/asl-practice-popsign-1/manifest-litert.json`, manifestJson],
+      [`${apiOrigin}/api/v1/packs/${PILOT_PACK_ID}/models/asl-practice-popsign-1/practice.tflite`, tfliteBytes],
+      [`${apiOrigin}/api/v1/packs/${PILOT_PACK_ID}/models/asl-practice-popsign-1/labels.json`, labelsBytes],
+    ]);
+
+    server.use(
+      http.get(`${apiBaseUrl}/lessons`, () =>
+        HttpResponse.json({ items: [], next_cursor: null }),
+      ),
+      http.get(`${apiBaseUrl}/packs/${PILOT_PACK_ID}/manifest`, () =>
+        HttpResponse.json({
+          pack_id: PILOT_PACK_ID,
+          revision: 3,
+          bytes: assetBytes.length,
+          assets: [
+            {
+              uri: `/api/v1/packs/${PILOT_PACK_ID}/revisions/3/assets/11111111-1111-4111-8111-111111111111`,
+              bytes: assetBytes.length,
+              sha256: sha256(assetBytes),
+            },
+          ],
+          model_manifest: {
+            version: "asl-practice-popsign-1",
+            uri: `/api/v1/packs/${PILOT_PACK_ID}/models/asl-practice-popsign-1/manifest-onnx.json`,
+            fixture_only: false,
+            manifests_by_runtime: {
+              onnx: `/api/v1/packs/${PILOT_PACK_ID}/models/asl-practice-popsign-1/manifest-onnx.json`,
+              litert: `/api/v1/packs/${PILOT_PACK_ID}/models/asl-practice-popsign-1/manifest-litert.json`,
+            },
+          },
+        }),
+      ),
+    );
+
+    const client = createMobileApiClient({
+      baseUrl: apiBaseUrl,
+      token: () => "token-rel",
+      sleep: async () => {},
+    });
+
+    // Corrupted bytes should fail SHA-256 verification and never commit SQLite active pack
+    const corruptedBlobs = new Map(remoteBlobs);
+    corruptedBlobs.set(
+      `${apiOrigin}/api/v1/packs/${PILOT_PACK_ID}/revisions/3/assets/11111111-1111-4111-8111-111111111111`,
+      Buffer.from("corrupted-pack-bytes"),
+    );
+    await expect(
+      downloadAndActivatePack({
+        uid: "uid-rel",
+        packId: PILOT_PACK_ID,
+        baseUrl: apiBaseUrl,
+        client,
+        repo,
+        fs: createNodePackFileSystem(tmpRoot, corruptedBlobs),
+      }),
+    ).rejects.toThrow();
+    expect(await repo.getActivePack("uid-rel", PILOT_PACK_ID)).toBeNull();
+
+    // Valid relative resolution activates v3
+    const res = await downloadAndActivatePack({
+      uid: "uid-rel",
+      packId: PILOT_PACK_ID,
+      baseUrl: apiBaseUrl,
+      client,
+      repo,
+      fs: createNodePackFileSystem(tmpRoot, remoteBlobs),
+    });
+    expect(res.revision).toBe(3);
+    expect(res.verifiedFiles).toBe(3);
+    expect(res.modelUri).toContain("practice.tflite");
+
+    await executor.closeAsync();
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  });
 });

@@ -51,3 +51,41 @@ Hai worktree nằm ngang cấp với SignBridge-v2. Đã sửa metadata Git sau 
   - Học liệu video thật có bản quyền & benchmark người ký thật (`macro-F1 >= 0,85`, `false accept <= 5%`): **chưa đo / hoãn** (Pilot dùng `media: []` placeholder; `asl-practice-baseline-1` là baseline tổng hợp `runtime_parity_only`).
   - Giao diện đăng nhập Firebase Web Auth trên `apps/web`: hoãn sang Wave 2 (hiện mặc định MSW `NEXT_PUBLIC_USE_MOCK_API=true`; khi tắt mock cần cung cấp `token` callback).
   - Các endpoint CMS `/staff/*` và `/reverse-search*`: thực hiện theo lộ trình Wave 2–3.
+
+## Gate 2 (`gate/wave-2`) — 08/12/2026
+
+- **Nhánh tích hợp:** Gate 1 `main` đạt tại `cb90298e7b427495a5d0a6016cbf8b150de771b9` · BASE Wave 2 (sau commit plan) `16f02c380f66c0fbafb2439b28fb6124d177ad57` · Agent A (`agent-a/wave-2`) `83f5287a1bf74b2116de77a4b533012737d0a216` · Agent B (`agent-b/wave-2`) `1269a6c9f5936d3f9a6628cc575aff3f4819062a`. Cả hai nhánh đều chỉ sửa đúng phạm vi sở hữu.
+- **Hợp đồng, endpoint & hạ tầng đã hợp nhất tại Gate 2:**
+  - `packages/api-sdk/src/contracts.ts` & `packages/api-sdk/src/index.ts`: bổ sung `staffSignStatus`, `staffSignItem` cùng method `staffSigns` (`GET /staff/signs`) và `staffSign` (`GET /staff/signs/{id}`); bổ sung tùy chọn `instructions_vi` trên `draftInput`, tùy chọn `sha256`, `bytes`, `expected_revision` trên `mediaInput`, tùy chọn `sha256`, `bytes`, `revoke_reason`, `revision` trên `asset`.
+  - `apps/api`: bổ sung `GET /api/v1/staff/signs` và `GET /api/v1/staff/signs/:id` cho `editor` / `reviewer` / `admin` (`learner` trả `403`, cập nhật `StaffRoleGuard` hỗ trợ nhiều quyền); tích hợp đầy đủ CMS write/publish/revoke, `pack_revisions.manifest_snapshot`, phục vụ media/model bundle kèm `Content-Digest` và `manifests_by_runtime`.
+  - `apps/web`: bổ sung ô nhập tùy chọn `sha256` và `bytes` (cùng `expected_revision`) trong `StaffSignWorkspace` để nối được với `POST /staff/signs/:id/media` thật.
+  - `apps/mobile`: cập nhật `pack-downloader.ts` phân giải URI gốc (`/api/v1/packs/...`) theo `apiBaseUrl` và phân giải tên tệp (`practice.tflite`, `labels.json`) theo URL manifest runtime trước khi kiểm chứng SHA-256 trong staging.
+  - `turbo.json`: đặt `typecheck` `dependsOn: ["build"]` để tránh race condition `.next/types` khi `pnpm check` chạy song song.
+  - `.github/workflows/gate.yml`, `docs/02-API-CONTRACT.md`, `docs/03-DATABASE.md`, `pnpm-lock.yaml`: cập nhật đồng bộ hợp đồng, pipeline `database_gate.py gate` và khóa lockfile qua `pnpm install --lockfile-only` + `pnpm install --frozen-lockfile`.
+- **Phiên bản SDK / Model & Checksum:**
+  - Workspace packages (`@signbridge/shared-domain`, `@signbridge/ml-contract`, `@signbridge/landmark-core`, `@signbridge/api-sdk`, `@signbridge/api`, `@signbridge/web`, `@signbridge/mobile`): `0.1.0`.
+  - Model Wave 2: `asl-practice-popsign-1` (`deployment_scope: "runtime_parity_only"`, `training_data.kind: "real"`, dataset `https://www.kaggle.com/datasets/sohier/461054610546105` v5, ngưỡng `confidence_threshold: 0.96`; giữ `fixture_only: true` trên pack descriptor cho đến khi có dữ liệu Pilot mới):
+    - `practice.onnx`: 576.336 bytes, SHA-256 `ff75dc50d252d31c8dba50cf58d1e05bc6980c5e8f73f9b002e3e1dc7f4236b7`
+    - `practice.tflite`: 574.768 bytes, SHA-256 `aed61aa158e2f3738da285e82fd2529c1b2180ffb1b1c12838049037e954053b`
+    - `manifest-onnx.json`: 1.419 bytes, SHA-256 `a44e53e27d4c23c8bf9b0dc9ca5b91ed4ee39b6fea713ef71ae049827fb7c7b3`
+    - `manifest-litert.json`: 1.445 bytes, SHA-256 `e2d48b139ade07557cf4899facf0048af54baaa0e1b9bb13bc37893b0e9c5345`
+    - `golden_fixtures.json`: 369.110 bytes, SHA-256 `2bda6758320d46dc0804ff6abdfbc49d2bb1ad1fc9e5ad876b997cb7a283db7d`
+    - `labels.json`: 72 bytes, SHA-256 `aad1c1ce8979c4ab716baf446e5645803e272b28749880cc8d6b4053ab03996a`
+    - `benchmark.json`: 3.294 bytes, SHA-256 `0a95924cfe0a26c32bca5bc3a68711381886ae4c04707e91578c89d5f69f31b2`
+- **Kết quả & Số đo thực tế:**
+  - `pnpm install --frozen-lockfile` + `pnpm check` (Turbo 21/21 tác vụ sau khi xóa `apps/web/.next`): `shared-domain` 10, `ml-contract` 3, `landmark-core` 3, `api-sdk` 1, `web` 32 tests / 9 files + `next build` (9 routes) + `tsc --noEmit`, `mobile` 12 tests / 4 files + `expo export --platform android` (`3.82 MB`) + `tsc --noEmit`, `api` build/typecheck — PASS.
+  - `python infra/scripts/database_gate.py gate` (PostgreSQL 16 tạm trong Docker `postgres:16-alpine`):
+    - Áp dụng đủ 3 migration (`20261207000000_init_v2_schema`, `20261208000000_staff_review_and_revocation`, `20261208000100_pack_snapshots`) + seed idempotent x2 PASS.
+    - `@signbridge/api`: **13/13 integration tests PASS, 0 skipped** (gồm `GET/POST/PATCH /staff/*`, chặn tự duyệt kể cả admin, `expected_revision` 409, revoke media trên revision cũ, pack snapshot + bundle digest, đồng bộ trễ đa thiết bị + tie-break `(occurred_at, attempt_id)` + khôi phục offline khi media bị thu hồi).
+    - `pytest ml-studio/tests`: **6/6 PASS**; `verify_pilot_fixture.py` PASS.
+    - `evaluate_parity.py` (`asl-practice-popsign-1`, 4 mẫu golden): `top_1_agreement = 1.0`, `max_absolute_probability_delta = 5.21540641784668e-8` (trên cả `tensor` và `preprocessed`).
+    - `verify_web_fixture.mjs` (`asl-practice-popsign-1` + `onnxruntime-web` WASM): 4 golden tensors khớp hoàn toàn trên cả 2 manifest, `ONNX Web top-1 100%`, `max Δ = 5.960464477539063e-8`.
+    - Diễn tập Backup & Restore (`pg_dump` -> `pg_restore` -> kiểm tra SHA-256 5 bảng `attempts`, `review_state`, `xp_events`, `user_lesson_progress`, `media_assets` -> replay offline HTTP 200): **PASS** (`Restore verified: five populated tables match before and after HTTP 200 retry`).
+  - Kiểm thử liên thông thực tế (Real NestJS API + Postgres `signbridge_gate2` + `@signbridge/api-sdk` + `asl-practice-popsign-1`):
+    - Luồng `GET /staff/signs` -> `GET /staff/signs/:id` -> `POST /staff/signs` -> `POST /staff/signs/:id/media` -> `POST /staff/signs/:id/publish` -> `POST /staff/media/:id/revoke` — PASS.
+    - `pack:register-model asl-practice-popsign-1` + `pack:build` -> phân giải `manifests_by_runtime.litert` + tải `practice.tflite` (574.768 bytes, khớp SHA-256) + đồng bộ attempt lặp lại -> `dbAttemptCount = 1`, `webProgressPos = 1` — PASS.
+  - Android unit test `LandmarkPreprocessorTest` & Kotlin build trên máy Agent B (ghi trong `apps/mobile/S23_FIELD_VERIFICATION.md`): `:signbridge-vision:testDebugUnitTest`, `:signbridge-vision:assembleDebug`, `:app:compileDebugKotlin` — `BUILD SUCCESSFUL`.
+- **Phần hoãn có điều kiện đã chốt & quyết định mở:**
+  - **(a) Độ chính xác model thực tế:** `asl-practice-popsign-1` giữ `deployment_scope: "runtime_parity_only"` (`fixture_only: true`) vì trên tập held-out (717 mẫu, 3 người ký tách rời, 192 lượt âm) đạt `macro-F1 = 0,8189` (< mục tiêu `0,85`), `false accept = 5/192 = 2,60%` (đạt `<= 5%`); nhãn `dog` (F1 `0,5797`) và `book` (F1 `0,6761`) chờ dữ liệu Pilot người ký mới để tinh chỉnh ở Wave 3.
+  - **(b) Thiết bị Galaxy S23 vật lý:** **chưa đo** (không có thiết bị S23 cắm `adb` tại thời điểm Gate 2; không dùng số giả lập). Toàn bộ logic `expo-sqlite` outbox tách theo `uid`, `expo-file-system` staging/SHA-256/atomic swap, crash recovery và Kotlin preprocessor đã kiểm chứng bằng test tự động.
+  - Nguồn video học liệu Pilot có bản quyền công khai & endpoint `/reverse-search*` / Studio chuyển sang Wave 3.

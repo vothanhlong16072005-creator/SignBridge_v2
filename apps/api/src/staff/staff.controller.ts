@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import type { z } from "zod";
 import { AuthGuard } from "../auth/auth.guard.js";
 import { CurrentUser } from "../auth/identity.js";
@@ -6,13 +6,25 @@ import type { Identity } from "../auth/identity.js";
 import { StaffPermission, StaffRoleGuard } from "../auth/staff-role.guard.js";
 import { uuid } from "../http/pagination.js";
 import { ZodPipe } from "../http/zod.pipe.js";
-import { addMediaInput, draftInput, patchDraft, patchMedia, publishInput, revokeInput } from "./staff-input.js";
+import { addMediaInput, draftInput, patchDraft, patchMedia, publishInput, revokeInput, staffSignsQuery } from "./staff-input.js";
 import { StaffService } from "./staff.service.js";
 
 @Controller("staff")
 @UseGuards(AuthGuard, StaffRoleGuard)
 export class StaffController {
   constructor(private readonly staff: StaffService) {}
+
+  @Get("signs")
+  @StaffPermission("edit", "publish", "revoke")
+  list(@Query(new ZodPipe(staffSignsQuery)) query: z.infer<typeof staffSignsQuery>) {
+    return this.staff.list(query);
+  }
+
+  @Get("signs/:id")
+  @StaffPermission("edit", "publish", "revoke")
+  detail(@Param("id", new ZodPipe(uuid)) id: string) {
+    return this.staff.detail(id);
+  }
 
   @Post("signs")
   @StaffPermission("edit")

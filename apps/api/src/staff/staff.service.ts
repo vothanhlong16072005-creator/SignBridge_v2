@@ -5,8 +5,9 @@ import { normalizeSearch } from "../../prisma/search-text.js";
 import { Database } from "../auth/database.js";
 import type { UserId } from "../auth/identity.js";
 import { ApiError } from "../http/api-error.js";
+import { pageOf, readCursor, uuid } from "../http/pagination.js";
 import { notFound } from "../signs/published-content.js";
-import type { addMediaInput, draftInput, patchDraft, patchMedia } from "./staff-input.js";
+import type { addMediaInput, draftInput, patchDraft, patchMedia, staffSignsQuery } from "./staff-input.js";
 
 type Tx = Prisma.TransactionClient;
 type DraftText = z.infer<typeof draftInput>;
@@ -17,11 +18,49 @@ function textFields(body: DraftText) {
   return { gloss, meaning_vi, topic, normalized_search: normalizeSearch(gloss + " " + meaning_vi) };
 }
 
-function mediaResult(asset: MediaAsset, revision?: number) {
-  const { id, sign_id, kind, variant_label, is_primary, object_key, source, rights_scope, sha256,
-    bytes, revoked_at, revoke_reason } = asset;
+function mediaResult(asset: MediaAsset, revision?: number, link?: Pick<MediaAsset, "kind" | "variant_label" | "is_primary">) {
+  const { id, sign_id, object_key, source, rights_scope, sha256, bytes, revoked_at, revoke_reason } = asset;
+  const kind = link?.kind ?? asset.kind;
+  const variant_label = link?.variant_label ?? asset.variant_label;
+  const is_primary = link?.is_primary ?? asset.is_primary;
   return { id, sign_id, kind, variant_label, is_primary, object_key, source, rights_scope, sha256,
-    bytes: Number(bytes), revoked_at, revoke_reason, revision };
+    bytes: Number(bytes), revoked_at: revoked_at?.toISOString() ?? null, revoke_reason, revision };
+}
+
+const staffNamespace = "staff-signs-v1";
+
+function toStaffSignItem(
+  sign: {
+    id: string;
+    gloss: string;
+    meaning_vi: string;
+    topic: string;
+    status: string;
+    revision: number;
+    last_edited_by: string;
+    revisions: Array<{
+      instructions_vi: string;
+      last_edited_by: string;
+      gloss: string;
+      meaning_vi: string;
+      topic: string;
+      status: string;
+      media: Array<{ kind: MediaAsset["kind"]; variant_label: string; is_primary: boolean; asset: MediaAsset }>;
+    }>;
+  },
+) {
+  const current = sign.revisions[0];
+  return {
+    id: sign.id,
+    gloss: current?.gloss ?? sign.gloss,
+    meaning_vi: current?.meaning_vi ?? sign.meaning_vi,
+    topic: current?.topic ?? sign.topic,
+    status: current?.status ?? sign.status,
+    revision: sign.revision,
+    instructions_vi: current?.instructions_vi ?? "",
+    last_edited_by: current?.last_edited_by ?? sign.last_edited_by,
+    media: (current?.media ?? []).map(link => mediaResult(link.asset, undefined, link)),
+  };
 }
 
 function conflict() {
@@ -79,6 +118,51 @@ async function assertMediaNotRevoked(tx: Tx, signId: string, sha256: string) {
 @Injectable()
 export class StaffService {
   constructor(private readonly database: Database) {}
+
+  async list({ cursor, limit, status }: z.infer<typeof staffSignsQuery>) {
+    const after = readCursor(cursor, staffNamespace, uuid);
+    const rows = await this.database.sign.findMany({
+      where: {
+        status,
+        id: after ? { gt: after } : undefined,
+      },
+      orderBy: { id: "asc" },
+      take: limit + 1,
+      include: {
+        revisions: {
+          orderBy: { revision: "desc" },
+          take: 1,
+          include: {
+            media: {
+              orderBy: { asset_id: "asc" },
+              include: { asset: true },
+            },
+          },
+        },
+      },
+    });
+    return pageOf(rows, limit, staffNamespace, toStaffSignItem, row => row.id);
+  }
+
+  async detail(id: string) {
+    const sign = await this.database.sign.findUnique({
+      where: { id },
+      include: {
+        revisions: {
+          orderBy: { revision: "desc" },
+          take: 1,
+          include: {
+            media: {
+              orderBy: { asset_id: "asc" },
+              include: { asset: true },
+            },
+          },
+        },
+      },
+    });
+    if (!sign) return notFound();
+    return toStaffSignItem(sign);
+  }
 
   async create(userId: UserId, body: DraftText) {
     const fields = { ...textFields(body), last_edited_by: userId };

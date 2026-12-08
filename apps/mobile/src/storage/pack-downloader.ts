@@ -2,6 +2,7 @@ import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { modelManifestSchema, type ModelManifest } from "@signbridge/ml-contract";
 import type { SignBridgeMobileClient } from "@/lib/api/client";
+import { getMobileEnvConfig } from "@/lib/env";
 import type {
   CachedSignRecord,
   OfflineRepository,
@@ -30,6 +31,11 @@ export function selectRuntimeManifestUri(manifest: PackManifest): string | null 
     manifest.model_manifest.uri ??
     null
   );
+}
+
+export function resolveRemoteUri(uri: string, baseUri: string): string {
+  if (/^https?:\/\//i.test(uri)) return uri;
+  return new URL(uri, baseUri).toString();
 }
 
 function fileNameFromUri(uri: string, fallbackIndex: number): string {
@@ -77,10 +83,12 @@ export async function downloadAndActivatePack(input: {
   uid: string;
   packId: string;
   revision?: number;
+  baseUrl?: string;
   client: SignBridgeMobileClient;
   repo: OfflineRepository;
   fs: PackFileSystem;
 }): Promise<DownloadPackResult> {
+  const apiBaseUrl = input.baseUrl ?? getMobileEnvConfig().apiBaseUrl;
   const manifest = await input.client.packManifest(input.packId, input.revision);
   const rev = manifest.revision;
 
@@ -97,11 +105,13 @@ export async function downloadAndActivatePack(input: {
   // 1. Download and verify all pack assets into staging/<packId>/<rev>/
   for (let idx = 0; idx < manifest.assets.length; idx += 1) {
     const asset = manifest.assets[idx]!;
-    const fileName = fileNameFromUri(asset.uri, idx);
+    const resolvedAssetUrl = resolveRemoteUri(asset.uri, apiBaseUrl);
+    const fileName = fileNameFromUri(resolvedAssetUrl, idx);
     const stagedFileUri = `${stagingDirUri}/${fileName}`;
-    await input.fs.downloadToFile(asset.uri, stagedFileUri);
+    await input.fs.downloadToFile(resolvedAssetUrl, stagedFileUri);
     await verifyDownloadedAsset(input.fs, stagedFileUri, asset.bytes, asset.sha256);
     localAssetsByRemoteUri.set(asset.uri, `${finalDirUri}/${fileName}`);
+    localAssetsByRemoteUri.set(resolvedAssetUrl, `${finalDirUri}/${fileName}`);
     verifiedFiles += 1;
   }
 
@@ -111,14 +121,16 @@ export async function downloadAndActivatePack(input: {
   let labelsUri: string | null = null;
 
   if (runtimeManifestUri && !manifest.model_manifest.fixture_only) {
+    const resolvedManifestUrl = resolveRemoteUri(runtimeManifestUri, apiBaseUrl);
     const stagedManifestUri = `${stagingDirUri}/model-manifest.json`;
-    await input.fs.downloadToFile(runtimeManifestUri, stagedManifestUri);
+    await input.fs.downloadToFile(resolvedManifestUrl, stagedManifestUri);
     const rawManifest = JSON.parse(await input.fs.readTextFile(stagedManifestUri));
     const parsedModel: ModelManifest = modelManifestSchema.parse(rawManifest);
 
-    const artifactName = fileNameFromUri(parsedModel.artifact.uri, 900);
+    const resolvedArtifactUrl = resolveRemoteUri(parsedModel.artifact.uri, resolvedManifestUrl);
+    const artifactName = fileNameFromUri(resolvedArtifactUrl, 900);
     const stagedArtifactUri = `${stagingDirUri}/${artifactName}`;
-    await input.fs.downloadToFile(parsedModel.artifact.uri, stagedArtifactUri);
+    await input.fs.downloadToFile(resolvedArtifactUrl, stagedArtifactUri);
     await verifyDownloadedAsset(
       input.fs,
       stagedArtifactUri,
@@ -128,9 +140,10 @@ export async function downloadAndActivatePack(input: {
     modelUri = `${finalDirUri}/${artifactName}`;
     verifiedFiles += 1;
 
-    const labelsName = fileNameFromUri(parsedModel.label_map.uri, 901);
+    const resolvedLabelsUrl = resolveRemoteUri(parsedModel.label_map.uri, resolvedManifestUrl);
+    const labelsName = fileNameFromUri(resolvedLabelsUrl, 901);
     const stagedLabelsUri = `${stagingDirUri}/${labelsName}`;
-    await input.fs.downloadToFile(parsedModel.label_map.uri, stagedLabelsUri);
+    await input.fs.downloadToFile(resolvedLabelsUrl, stagedLabelsUri);
     await verifyDownloadedAsset(
       input.fs,
       stagedLabelsUri,

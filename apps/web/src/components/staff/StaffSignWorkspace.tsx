@@ -61,6 +61,8 @@ export function StaffSignWorkspace({ signId }: { signId: string }) {
   const [objectKey, setObjectKey] = useState("");
   const [source, setSource] = useState("");
   const [rightsScope, setRightsScope] = useState("public-cc-by");
+  const [mediaSha256, setMediaSha256] = useState("");
+  const [mediaBytes, setMediaBytes] = useState("");
   const [addingMedia, setAddingMedia] = useState(false);
 
   // Edit existing media inline state
@@ -218,6 +220,8 @@ export function StaffSignWorkspace({ signId }: { signId: string }) {
     setAddingMedia(true);
     setNotice(null);
     try {
+      const trimmedSha = mediaSha256.trim().toLowerCase();
+      const parsedBytes = mediaBytes.trim() ? Number(mediaBytes.trim()) : undefined;
       await staffApi.addMedia(state.sign.id, {
         kind: mediaKind,
         variant_label: variantLabel.trim() || "default",
@@ -225,12 +229,19 @@ export function StaffSignWorkspace({ signId }: { signId: string }) {
         object_key: objectKey.trim(),
         source: source.trim(),
         rights_scope: rightsScope.trim(),
+        ...(trimmedSha ? { sha256: trimmedSha } : {}),
+        ...(parsedBytes !== undefined && Number.isInteger(parsedBytes) && parsedBytes >= 0
+          ? { bytes: parsedBytes }
+          : {}),
+        expected_revision: state.sign.revision,
       });
       const refreshed = await staffApi.getSign(state.sign.id);
       syncFormFromSign(refreshed);
       setState({ ...state, sign: refreshed });
       setObjectKey("");
       setSource("");
+      setMediaSha256("");
+      setMediaBytes("");
       setNotice({
         kind: "success",
         text: "Đã thêm tệp media mới vào ký hiệu.",
@@ -757,6 +768,41 @@ export function StaffSignWorkspace({ signId }: { signId: string }) {
                       required
                       value={rightsScope}
                       onChange={(e) => setRightsScope(e.target.value)}
+                      className="min-h-[44px] w-full rounded-input border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="add-media-sha256"
+                      className="block text-xs font-semibold text-ink"
+                    >
+                      SHA-256 (64 hex, bắt buộc trên API thật)
+                    </label>
+                    <input
+                      id="add-media-sha256"
+                      type="text"
+                      value={mediaSha256}
+                      onChange={(e) => setMediaSha256(e.target.value)}
+                      placeholder="0000... (64 ký tự hex)"
+                      className="min-h-[44px] w-full rounded-input border border-border-strong bg-surface px-3 py-2 font-mono text-xs text-ink"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="add-media-bytes"
+                      className="block text-xs font-semibold text-ink"
+                    >
+                      Kích thước tệp (bytes)
+                    </label>
+                    <input
+                      id="add-media-bytes"
+                      type="number"
+                      min={0}
+                      value={mediaBytes}
+                      onChange={(e) => setMediaBytes(e.target.value)}
+                      placeholder="102400"
                       className="min-h-[44px] w-full rounded-input border border-border-strong bg-surface px-3 py-2 text-sm text-ink"
                     />
                   </div>

@@ -1,6 +1,6 @@
 # Context v2
 
-Mục tiêu là học viên học ASL bằng tiếng Việt, tra từ, luyện trên Galaxy S23 và web. Dùng [PRD](../../docs/00-PRD.md) cho phạm vi và [progress log](../../docs/99-PROGRESS-LOG.md) cho phần đã làm. Gate 0 đã qua tại `61adc42`; Gate 1 đã qua trên nhánh `gate/wave-1` (07/12/2026) với NestJS API + Prisma/Postgres, Next.js Web slice + `onnxruntime-web` WASM và `ml-studio` (`asl-practice-baseline-1` parity delta `1.86e-9` trên web WASM, `6.56e-7` Python/ONNX/LiteRT). S23 và video học liệu thật chưa đo, chuyển sang Wave 2.
+Mục tiêu là học viên học ASL bằng tiếng Việt, tra từ, luyện trên Galaxy S23 và web. Dùng [PRD](../../docs/00-PRD.md) cho phạm vi và [progress log](../../docs/99-PROGRESS-LOG.md) cho phần đã làm. Gate 0 đạt tại `61adc42`; Gate 1 đạt tại `cb90298`; Gate 2 đạt có điều kiện trên nhánh `gate/wave-2` (08/12/2026) với CMS `/staff/*`, pack snapshot + `Content-Digest`, staging + backup/restore (`database_gate.py gate`), Web Auth/CMS và Mobile Expo (`expo-sqlite`/`expo-file-system`/Kotlin CameraX+MediaPipe+LiteRT). Phần hoãn có điều kiện: `asl-practice-popsign-1` giữ `runtime_parity_only` (macro-F1 0,8189, FA 2,60%) và S23 vật lý "chưa đo".
 
 Sau mỗi milestone, cập nhật context bằng bằng chứng mới nhất, nhất là kết quả offline, tỷ lệ bỏ sót và quyền học liệu.
 

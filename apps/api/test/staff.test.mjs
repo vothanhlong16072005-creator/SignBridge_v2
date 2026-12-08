@@ -60,6 +60,13 @@ test("staff permissions come from the database and an admin needs another review
   assert.equal(created.status, "draft");
   assert.equal((await database.sign.findUniqueOrThrow({ where: { id: created.id } })).last_edited_by, editor.id);
   await expect(request(path), 404);
+  await expect(send(learner, "GET", "/signs"), 403);
+  await expect(send(learner, "GET", path), 403);
+  const draftList = await expect(send(reviewer, "GET", "/signs?status=draft&limit=50"), 200);
+  assert.ok(draftList.items.some(item => item.id === created.id && item.last_edited_by === editor.id));
+  const draftDetail = await expect(send(editor, "GET", path), 200);
+  assert.equal(draftDetail.revision, 1);
+  assert.equal(draftDetail.last_edited_by, editor.id);
   await expect(send(reviewer, "PATCH", path, { expected_revision: 1, gloss: "DENIED" }), 403);
   await expect(send(reviewer, "POST", path + "/media", poster), 403);
   const media = await expect(send(editor, "POST", path + "/media", poster), 201);

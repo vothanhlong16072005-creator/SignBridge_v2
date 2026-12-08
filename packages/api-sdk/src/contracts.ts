@@ -16,15 +16,37 @@ export const signSummary = z.object({
 export const mediaInput = z.object({
   kind: z.enum(["video", "poster"]), variant_label: z.string().min(1),
   is_primary: z.boolean(), object_key: z.string().min(1), source: z.string().min(1), rights_scope: z.string().min(1),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  bytes: z.int().nonnegative().optional(),
+  expected_revision: revision.optional(),
 });
-export const asset = mediaInput.extend({ id, sign_id: id, revoked_at: z.string().nullable() });
+export const asset = mediaInput.omit({ expected_revision: true }).extend({
+  id, sign_id: id, revoked_at: z.string().nullable(),
+  revoke_reason: z.string().nullable().optional(),
+  revision: revision.optional(),
+});
 export const signDetail = signSummary.extend({
   content_revision: revision, instructions_vi: z.string(),
   media: z.array(asset), variants: z.array(z.object({ variant_label: z.string(), media_ids: z.array(id) })),
 });
-export const draftInput = signSummary.pick({ gloss: true, meaning_vi: true, topic: true });
+export const draftInput = signSummary.pick({ gloss: true, meaning_vi: true, topic: true }).extend({
+  instructions_vi: z.string().max(4000).optional(),
+});
 export const patchSign = draftInput.partial().extend({ expected_revision: revision });
 export const patchMedia = mediaInput.partial().extend({ expected_revision: revision });
+export const staffSignStatus = z.enum(["draft", "published", "retired"]);
+export const staffSignItem = z.object({
+  id,
+  gloss: z.string(),
+  meaning_vi: z.string(),
+  topic: z.string(),
+  status: staffSignStatus,
+  revision,
+  instructions_vi: z.string().optional().default(""),
+  last_edited_by: id.nullable().optional().default(null),
+  updated_at: z.string().optional(),
+  media: z.array(asset).optional().default([]),
+});
 export const lesson = z.object({ lesson_id: id, title: z.string(), revision, pack_id: id });
 export const lessonDetail = lesson.extend({ steps: z.array(z.object({
   position: z.int().nonnegative(), sign_id: id, kind: z.enum(["watch","recall","practice"]), media: z.array(asset),

@@ -43,6 +43,15 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
     assert.equal(apiErr.state?.locked_revision, 1);
     assert.equal(apiErr.termsVersion, "v2");
     assert.ok(contracts.signDetail.parse({ ...pilotSigns[0], synonyms: ["trái táo"], confusable_sign_ids: [pilotSigns[1].id] }));
+    assert.ok(contracts.draftInput.parse({ gloss: "water", meaning_vi: "nước", topic: "food", instructions_vi: "Chạm cằm" }));
+    assert.ok(contracts.mediaInput.parse({
+      kind: "video", variant_label: "default", is_primary: true, object_key: "signs/water.mp4",
+      source: "Studio", rights_scope: "public", sha256: "a".repeat(64), bytes: 1024, expected_revision: 1,
+    }));
+    assert.ok(contracts.staffSignItem.parse({
+      id: pilotSigns[0].id, gloss: "apple", meaning_vi: "táo", topic: "food", status: "draft", revision: 1,
+      last_edited_by: "11111111-1111-4111-8111-111111111111", media: [],
+    }));
   } finally {
     server.close();
   }

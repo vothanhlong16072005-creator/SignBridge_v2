@@ -7,15 +7,15 @@ PostgreSQL là nguồn chính cho học tập và nội dung. Media ở object s
 | users | id PK, auth_subject UNIQUE, display_name, locale, role learner/editor/reviewer/admin, created_at |
 | signs | id PK, gloss, meaning_vi, normalized_search, topic, status draft/published/retired, revision, last_edited_by FK users |
 | sign_aliases | sign_id FK, locale, normalized_alias, UNIQUE(sign_id, locale, normalized_alias) |
-| media_assets | id PK, sign_id FK, kind video/poster, variant_label, is_primary, object_key, sha256, source, rights_scope, reviewer, reviewed_at, revoked_at |
+| media_assets | id PK, sign_id FK, kind video/poster, variant_label, is_primary, object_key, bytes, sha256, source, rights_scope, reviewer, reviewed_at, revoked_at, revoke_reason |
 | lessons / lesson_revisions | lesson_id, revision, title, published_at, PK(lesson_id,revision) |
 | lesson_steps | lesson_id, revision, position, sign_id, kind, FK revision, UNIQUE(lesson_id,revision,position) |
-| model_versions / model_labels | version PK, manifest hash, role practice/reverse/spelling, label_index, sign_id FK, UNIQUE(version,label_index) |
+| model_versions / model_labels | version PK, manifest hash, runtime_bundle JSONB (onnx/litert), role practice/reverse/spelling, label_index, sign_id FK, UNIQUE(version,label_index) |
 | attempts | user_id FK, attempt_id UUID, payload_hash, sign_id, skill, outcome, assisted, occurred_at, received_at, lesson_id nullable, lesson_revision nullable, model_version nullable, PK(user_id,attempt_id) |
 | user_lesson_progress | PK(user_id,lesson_id), locked_revision, current_position, status in_progress/completed, updated_at, FK(lesson_id,locked_revision) → lesson_revisions(lesson_id,revision) |
 | user_saved_signs | PK(user_id,sign_id), FK users/signs, saved_at, index(user_id,saved_at) |
 | user_consents | id PK, user_id FK, purpose, scope_key, terms_version, granted_at, revoked_at nullable, expires_at, purge_at |
-| packs / pack_revisions | pack_id, revision, bytes, manifest_key, sha256, PK(pack_id,revision) |
+| packs / pack_revisions | pack_id, revision, bytes, manifest_key, sha256, manifest_snapshot JSONB, PK(pack_id,revision) |
 | pack_lessons | pack_id, pack_revision, lesson_id, lesson_revision, FK tới hai revision tương ứng; một pack chính cho mỗi revision bài |
 | reverse_requests | id PK, user_id FK, model_version, candidate_sign_ids, expires_at |
 | reverse_feedback | request_id PK/FK, selected_sign_id nullable FK signs, submitted_at; xóa theo request |
@@ -36,3 +36,5 @@ Khi ingest attempt, khóa trạng thái ôn tương ứng, so payload_hash nếu
 - user_consents ghi từng lần cấp với purpose camera / reverse_landmarks / training_contribution. scope_key theo thiết bị cho camera, account cho hai purpose còn lại. Giữ tối đa một lần cấp đang mở cho (user_id,purpose,scope_key); đóng dòng cũ khi gia hạn hoặc cấp lại. Thu hồi cập nhật revoked_at và dừng xử lý mới ngay. Quyền OS quyết định khả năng mở camera thực tế.
 - Chính sách Pilot đề xuất: consent hết hiệu lực sau 12 tháng hoặc khi điều khoản đổi; lưu bằng chứng tối đa 90 ngày sau thu hồi/hết hạn rồi purge. Landmark tra ngược chỉ ở bộ nhớ trong lượt xử lý. Metadata request và feedback tối đa 30 ngày. Khi mở đóng góp, từng mẫu phải liên kết consent_id và expires_at (tối đa 30 ngày), chặn sử dụng ngay khi thu hồi và xóa trong 24 giờ. Job purge chạy định kỳ, bao gồm dữ liệu hết hạn. Đóng góp tắt đến khi kiểm thử hết hạn, xóa và xử lý bản sao lưu.
 - Với media, kiểm reviewer thuộc reviewer/admin, quyền tạo/sửa nháp thuộc editor/admin. Kiểm last_edited_by cả khi sửa metadata media. Đổi role tại DB có hiệu lực ở lần xác thực quyền kế tiếp.
+- Dự kiến Wave sau cho `confusable_sign_ids`: bổ sung bảng `sign_revision_confusions(sign_id, revision, related_sign_id)` khóa ngoại tới `(sign_id, revision)` và `signs(id)` kèm ràng buộc `sign_id <> related_sign_id` để chỉ trả các ký hiệu liên quan đã `published`.
+- `pack_revisions.manifest_snapshot` lưu bản chụp bất biến lúc đóng gói (`sha256` trên DB phủ snapshot gốc, còn `Content-Digest` HTTP phủ manifest sau khi lọc asset bị `revoked_at`).

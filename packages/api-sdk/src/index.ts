@@ -70,6 +70,8 @@ export function createClient(options: ClientOptions) {
     packManifest: (id: string, revision?: number) => request("GET","/packs/"+segment(id)+"/manifest",c.packManifest,undefined,{revision}),
     reverseSearch: (body: z.infer<typeof c.searchInput>) => request("POST","/reverse-search",c.searchResult,body),
     feedback: (id: string, selected_sign_id: string | null) => request("POST","/reverse-search/"+segment(id)+"/feedback",c.feedback,{selected_sign_id}),
+    staffSigns: (query?: PageQuery & { status?: z.infer<typeof c.staffSignStatus> }) => request("GET","/staff/signs",c.page(c.staffSignItem),undefined,query),
+    staffSign: (id: string) => request("GET","/staff/signs/"+segment(id),c.staffSignItem),
     createSign: (body: z.infer<typeof c.draftInput>) => request("POST","/staff/signs",c.versionResult,body),
     editSign: (id: string, body: z.infer<typeof c.patchSign>) => request("PATCH","/staff/signs/"+segment(id),c.versionResult,body),
     addMedia: (id: string, body: z.infer<typeof c.mediaInput>) => request("POST","/staff/signs/"+segment(id)+"/media",c.asset,body),

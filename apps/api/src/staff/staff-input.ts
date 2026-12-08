@@ -1,4 +1,9 @@
 import { z } from "zod";
+import { pageQuery } from "../http/pagination.js";
+
+export const staffSignsQuery = pageQuery.extend({
+  status: z.enum(["draft", "published", "retired"]).optional(),
+});
 
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
 const expected_revision = z.int().positive().max(2_147_483_647);
