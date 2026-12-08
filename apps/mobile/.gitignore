@@ -11,4 +11,6 @@ node_modules/
 *.orig.*
 /android/
 /ios/
+modules/*/android/build/
+modules/*/android/.cxx/
 
