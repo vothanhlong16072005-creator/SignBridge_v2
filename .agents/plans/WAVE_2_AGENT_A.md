@@ -82,7 +82,7 @@ Bundle `asl-practice-popsign-1` ở phạm vi `runtime_parity_only`. Macro-F1 đ
 
 ---
 
-### [ ] Task A2.5: Hạ tầng Staging tách biệt, Kịch bản Backup/Restore & Script CI
+### [x] Task A2.5: Hạ tầng Staging tách biệt, Kịch bản Backup/Restore & Script CI
 - **Phạm vi file:** `infra/**`
 - **Yêu cầu thực hiện:**
   1. Tạo cấu hình môi trường Staging tách biệt trong `infra/` (`infra/docker-compose.staging.yml`, `infra/.env.staging.example`) tách DB, bucket/media base URL, khóa Firebase project và cấu hình CORS khỏi môi trường local/production.

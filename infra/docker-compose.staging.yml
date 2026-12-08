@@ -1,0 +1,43 @@
+name: signbridge-staging
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: signbridge_staging
+      POSTGRES_USER: signbridge_staging
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD:?Set the staging database password}
+    volumes:
+      - staging_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signbridge_staging -d signbridge_staging"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    image: ${STAGING_API_IMAGE:?Set the built API image}
+    build:
+      context: ..
+      dockerfile: infra/staging.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:53001:3001"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      DATABASE_URL: postgresql://signbridge_staging:${STAGING_DB_PASSWORD}@postgres:5432/signbridge_staging
+      MEDIA_BASE_URL: ${STAGING_MEDIA_BASE_URL:?Set the staging bucket HTTPS origin}
+      FIREBASE_PROJECT_ID: ${STAGING_FIREBASE_PROJECT_ID:?Set the staging Firebase project}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase_staging
+      CORS_ORIGINS: ${STAGING_CORS_ORIGINS:?Set the staging client origin}
+      MODEL_ARTIFACT_ROOT: /srv/models
+    volumes:
+      - ../ml-studio/artifacts:/srv/models:ro
+    secrets:
+      - firebase_staging
+volumes:
+  staging_db:
+secrets:
+  firebase_staging:
+    file: ${STAGING_FIREBASE_CREDENTIALS_FILE:?Set the path to staging credentials}
