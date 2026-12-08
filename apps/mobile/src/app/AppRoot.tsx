@@ -1,46 +1,153 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { COLORS, SPACING, TYPOGRAPHY } from "@/styles/tokens";
+import type { z } from "zod";
+import { contracts } from "@signbridge/api-sdk";
+import { MobileProvider } from "@/app/MobileContext";
+import { AccountScreen } from "@/screens/AccountScreen";
+import { DictionaryScreen } from "@/screens/DictionaryScreen";
+import { LearnScreen } from "@/screens/LearnScreen";
+import { LessonScreen } from "@/screens/LessonScreen";
+import { SignDetailScreen } from "@/screens/SignDetailScreen";
+import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
+
+type SignDetail = z.infer<typeof contracts.signDetail>;
+type TabKey = "learn" | "dictionary" | "account";
+
+type RouteState =
+  | { kind: "tab"; tab: TabKey }
+  | { kind: "lesson"; lessonId: string | null; standaloneSign: SignDetail | null }
+  | { kind: "sign_detail"; signId: string };
+
+function MobileNavigator() {
+  const [route, setRoute] = useState<RouteState>({ kind: "tab", tab: "learn" });
+  const [dictQuery, setDictQuery] = useState("");
+  const [dictTopic, setDictTopic] = useState("");
+
+  const activeTab: TabKey =
+    route.kind === "tab"
+      ? route.tab
+      : route.kind === "sign_detail"
+        ? "dictionary"
+        : "learn";
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="dark" />
+      <View style={styles.body}>
+        {route.kind === "tab" && route.tab === "learn" ? (
+          <LearnScreen
+            onOpenLesson={(lessonId) =>
+              setRoute({ kind: "lesson", lessonId, standaloneSign: null })
+            }
+          />
+        ) : null}
+
+        {route.kind === "tab" && route.tab === "dictionary" ? (
+          <DictionaryScreen
+            query={dictQuery}
+            topic={dictTopic}
+            onChangeQuery={setDictQuery}
+            onChangeTopic={setDictTopic}
+            onSelectSign={(signId) => setRoute({ kind: "sign_detail", signId })}
+          />
+        ) : null}
+
+        {route.kind === "tab" && route.tab === "account" ? (
+          <AccountScreen />
+        ) : null}
+
+        {route.kind === "sign_detail" ? (
+          <SignDetailScreen
+            signId={route.signId}
+            onBackToResults={() =>
+              setRoute({ kind: "tab", tab: "dictionary" })
+            }
+            onPracticeSign={(sign) =>
+              setRoute({ kind: "lesson", lessonId: null, standaloneSign: sign })
+            }
+          />
+        ) : null}
+
+        {route.kind === "lesson" ? (
+          <LessonScreen
+            lessonId={route.lessonId}
+            standaloneSign={route.standaloneSign}
+            onExit={() => setRoute({ kind: "tab", tab: "learn" })}
+          />
+        ) : null}
+      </View>
+
+      {route.kind === "tab" ? (
+        <View style={styles.tabBar} accessibilityRole="tablist">
+          {(
+            [
+              { key: "learn", label: "Học" },
+              { key: "dictionary", label: "Từ điển" },
+              { key: "account", label: "Cá nhân" },
+            ] as const
+          ).map((item) => {
+            const selected = activeTab === item.key;
+            return (
+              <Pressable
+                key={item.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                onPress={() => setRoute({ kind: "tab", tab: item.key })}
+                style={[styles.tabBtn, selected && styles.tabBtnActive]}
+              >
+                <Text
+                  style={[styles.tabText, selected && styles.tabTextActive]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+    </SafeAreaView>
+  );
+}
 
 export function AppRoot() {
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
-        <StatusBar style="dark" />
-        <View style={styles.card}>
-          <Text style={styles.title}>SignBridge</Text>
-          <Text style={styles.subtitle}>
-            Học ngôn ngữ ký hiệu qua quan sát (Android Development Build)
-          </Text>
-        </View>
-      </SafeAreaView>
+      <MobileProvider>
+        <MobileNavigator />
+      </MobileProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.canvas,
-    justifyContent: "center",
-    padding: SPACING.lg,
-  },
-  card: {
+  root: { flex: 1, backgroundColor: COLORS.canvas },
+  body: { flex: 1 },
+  tabBar: {
+    flexDirection: "row",
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.lg,
   },
-  title: {
-    ...TYPOGRAPHY.pageTitle,
-    color: COLORS.ink,
+  tabBtn: {
+    flex: 1,
+    minHeight: TOUCH_TARGET.minHeight,
+    borderRadius: RADII.input,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  subtitle: {
-    ...TYPOGRAPHY.body,
+  tabBtnActive: {
+    backgroundColor: COLORS.primary,
+  },
+  tabText: {
+    ...TYPOGRAPHY.label,
     color: COLORS.inkMuted,
-    marginTop: SPACING.sm,
+  },
+  tabTextActive: {
+    color: COLORS.primaryForeground,
   },
 });

@@ -24,3 +24,4 @@ config.resolver.assetExts = [
 ];
 
 module.exports = config;
+

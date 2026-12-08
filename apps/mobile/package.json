@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build": "tsc --noEmit && expo export --platform android --output-dir dist"
+    "build": "tsc --noEmit && expo export --platform android --output-dir dist",
+    "ios": "expo run:ios"
   },
   "dependencies": {
     "@signbridge/api-sdk": "workspace:*",

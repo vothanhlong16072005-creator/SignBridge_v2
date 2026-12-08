@@ -75,3 +75,4 @@ CREATE TABLE IF NOT EXISTS cached_consents (
   PRIMARY KEY (firebase_uid, purpose, scope_key)
 );
 `;
+

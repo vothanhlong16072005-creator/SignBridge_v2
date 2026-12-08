@@ -85,7 +85,7 @@
 
 ---
 
-### [ ] Task B2.5: `apps/mobile` — Native Kotlin Module (CameraX + MediaPipe + LiteRT) & Luồng Học Offline
+### [x] Task B2.5: `apps/mobile` — Native Kotlin Module (CameraX + MediaPipe + LiteRT) & Luồng Học Offline
 - **Phạm vi file:** `apps/mobile/modules/signbridge-vision/**`, `apps/mobile/src/inference/**`, `apps/mobile/src/screens/**`, `apps/mobile/src/app/**`
 - **Yêu cầu thực hiện:**
   1. Xây dựng Expo native module Kotlin (`modules/signbridge-vision/android/...`) chạy trực tiếp trên Android:

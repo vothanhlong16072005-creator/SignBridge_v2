@@ -5,6 +5,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "expo-modules-core": path.resolve(
+        __dirname,
+        "./test/shims/expo-modules-core.ts",
+      ),
+      "react-native": path.resolve(__dirname, "./test/shims/react-native.ts"),
     },
   },
   test: {
