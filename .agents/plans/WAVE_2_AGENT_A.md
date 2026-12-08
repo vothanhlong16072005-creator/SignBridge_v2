@@ -36,7 +36,7 @@
 
 ---
 
-### [ ] Task A2.2: Pack Builder Bất biến & Phục vụ Asset/Model đa Runtime
+### [x] Task A2.2: Pack Builder Bất biến & Phục vụ Asset/Model đa Runtime
 - **Phạm vi file:** `apps/api/src/packs/**`, `apps/api/prisma/**`, `apps/api/test/packs.test.mjs`
 - **Yêu cầu thực hiện:**
   1. Xây dựng service/CLI tạo `pack_revisions` bất biến: gom các `lesson_revisions` đã `published`, lọc bỏ media đã `revoked_at` và sign chưa `published`, tính `bytes` và `sha256` tổng thể của manifest.

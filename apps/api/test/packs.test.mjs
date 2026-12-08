@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { mkdtemp, rmdir, unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { contracts } from "@signbridge/api-sdk";
 import { PILOT_PACK_ID } from "@signbridge/api-sdk/mock";
 import { modelManifestSchema } from "@signbridge/ml-contract";
+import { registerBundle } from "../dist/src/packs/model-bundle.js";
 import { packAssets, packModel } from "../dist/src/packs/pack-manifest.js";
+import { buildPack } from "../dist/src/packs/pack-snapshot.js";
 import { integrationApp, integrationSkip } from "./helpers/integration.mjs";
 
 const checksum = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -20,6 +26,123 @@ test("pack model descriptors resolve to manifests matching the frozen ML schema"
   const asset = { object_key: "video/example.webm", bytes: 5n, sha256: checksum("video") };
   assert.equal(packAssets([asset, asset]).bytes, 5);
   assert.throws(() => packAssets([asset, { ...asset, bytes: 9n }]));
+});
+
+test("pack snapshots keep their published bytes and serve verified media and both runtimes", { skip: integrationSkip }, async t => {
+  const { database, account, sdk, request, onCleanup } = await integrationApp(t);
+  const root = await mkdtemp(join(tmpdir(), "signbridge-pack-"));
+  const modelVersion = "asl-practice-baseline-1";
+  const files = new Map([["poster.webp", Buffer.from("poster fixture")], ["video.mp4", Buffer.from("video fixture")]]);
+  for (const [key, bytes] of files) await writeFile(join(root, key), bytes);
+  const settings = {
+    MEDIA_BASE_URL: "",
+    MEDIA_OBJECT_ROOT: root,
+    MODEL_ARTIFACT_ROOT: fileURLToPath(new URL("../../../ml-studio/artifacts", import.meta.url)),
+  };
+  const before = Object.fromEntries(Object.keys(settings).map(key => [key, process.env[key]]));
+  Object.assign(process.env, settings);
+  onCleanup(async () => {
+    for (const key of Object.keys(settings)) {
+      if (before[key] === undefined) delete process.env[key];
+      else process.env[key] = before[key];
+    }
+    for (const key of files.keys()) await unlink(join(root, key));
+    await rmdir(root);
+  });
+
+  await registerBundle(database, modelVersion);
+  await registerBundle(database, modelVersion);
+  const editor = await account("editor");
+  const reviewer = await account("reviewer");
+  const packId = randomUUID();
+  const lessonId = randomUUID();
+  const signIds = [];
+  onCleanup(async () => {
+    const where = { sign_id: { in: signIds } };
+    await database.packLesson.deleteMany({ where: { pack_id: packId } });
+    await database.packRevision.deleteMany({ where: { pack_id: packId } });
+    await database.pack.deleteMany({ where: { id: packId } });
+    await database.lessonStep.deleteMany({ where: { lesson_id: lessonId } });
+    await database.lessonRevision.deleteMany({ where: { lesson_id: lessonId } });
+    await database.lesson.deleteMany({ where: { id: lessonId } });
+    await database.sign.updateMany({ where: { id: { in: signIds } }, data: { published_revision: null } });
+    await database.signRevisionMedia.deleteMany({ where });
+    await database.mediaAsset.deleteMany({ where });
+    await database.signRevision.deleteMany({ where });
+    await database.sign.deleteMany({ where: { id: { in: signIds } } });
+    await database.user.deleteMany({ where: { id: { in: [editor.id, reviewer.id] } } });
+  });
+
+  async function createSign(gloss) {
+    const sign = await editor.sdk.createSign({ gloss, meaning_vi: gloss, topic: "pack-snapshot" });
+    signIds.push(sign.id);
+    return sign;
+  }
+  async function add(sign, key, kind, variant_label = "main") {
+    const bytes = files.get(key);
+    const response = await editor.request("/staff/signs/" + sign.id + "/media", { method: "POST", body: {
+      kind, variant_label, is_primary: true, object_key: key, source: "Pack test fixture",
+      rights_scope: "integration", bytes: bytes.length, sha256: checksum(bytes),
+    } });
+    assert.equal(response.status, 201);
+    return response.json();
+  }
+  const sign = await createSign("PACK FIXTURE");
+  const draft = await createSign("PACK DRAFT");
+  const poster = await add(sign, "poster.webp", "poster");
+  const video = await add(sign, "video.mp4", "video");
+  await add(draft, "video.mp4", "video");
+  await reviewer.sdk.publishSign(sign.id, video.revision);
+
+  await database.lesson.create({ data: { id: lessonId, revisions: { create: {
+    revision: 1, title: "Pack fixture", published_at: new Date(), minimum_model_version: modelVersion,
+    steps: { create: signIds.map((id, position) => ({ position, sign_id: id, kind: "watch" })) },
+  } } } });
+  const lessons = [{ lesson_id: lessonId, revision: 1 }];
+  const built = await buildPack(database, packId, modelVersion, lessons);
+  assert.equal(built.revision, 1);
+  assert.equal(built.model_manifest.fixture_only, true);
+  assert.equal(built.assets.length, 2);
+  const manifestPath = "/packs/" + packId + "/manifest?revision=1";
+  const apiPath = uri => uri.replace(/^\/api\/v1/, "");
+  async function download(path, expected) {
+    const response = await request(path);
+    assert.equal(response.status, 200);
+    const data = Buffer.from(await response.arrayBuffer());
+    const hash = checksum(data);
+    assert.equal(response.headers.get("content-digest"), `sha-256=:${Buffer.from(hash, "hex").toString("base64")}:`);
+    if (expected) {
+      assert.equal(data.length, expected.bytes);
+      assert.equal(hash, expected.sha256);
+    }
+    return data;
+  }
+  const initial = await download(manifestPath);
+  assert.equal(checksum(initial), built.sha256);
+  for (const entry of built.assets) await download(apiPath(entry.uri), entry);
+  for (const [runtime, uri] of Object.entries(built.model_manifest.manifests_by_runtime)) {
+    const model = modelManifestSchema.parse(JSON.parse((await download(apiPath(uri))).toString("utf8")));
+    assert.equal(model.runtime, runtime);
+    assert.equal(model.deployment_scope, "runtime_parity_only");
+    const path = apiPath(uri).slice(0, apiPath(uri).lastIndexOf("/") + 1);
+    for (const file of [model.artifact, model.label_map, model.golden]) await download(path + file.uri, file);
+    assert.equal((await request(path + "unlisted.onnx")).status, 404);
+  }
+
+  await reviewer.sdk.publishSign(draft.id, 2);
+  assert.deepEqual(await download(manifestPath), initial);
+  const videoUri = apiPath(built.assets.find(entry => entry.uri.endsWith(video.id)).uri);
+  await reviewer.sdk.revokeMedia(video.id, "Test rights withdrawn");
+  assert.equal((await request(videoUri)).status, 404);
+  assert.deepEqual((await sdk.packManifest(packId, 1)).assets.map(entry => entry.uri.split("/").at(-1)), [poster.id]);
+
+  const latest = await buildPack(database, packId, modelVersion, lessons);
+  assert.equal(latest.revision, 2);
+  assert.equal(latest.assets.some(entry => entry.uri.endsWith(video.id)), false);
+  const old = await database.packRevision.findUniqueOrThrow({ where: { pack_id_revision: { pack_id: packId, revision: 1 } } });
+  assert.equal(old.sha256, built.sha256);
+  assert.equal(old.manifest_snapshot.manifest.assets.length, 2);
+  assert.equal((await sdk.packs()).items.find(item => item.pack_id === packId).bytes, latest.bytes);
 });
 
 test("pack endpoints serve traced fixture files and omit draft or revoked media", { skip: integrationSkip }, async t => {

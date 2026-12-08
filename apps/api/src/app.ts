@@ -16,7 +16,7 @@ export async function createApp(module: Type<unknown> = AppModule) {
     app.enableCors({
       origin: config.CORS_ORIGINS,
       methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-      exposedHeaders: ["X-Request-Id"],
+      exposedHeaders: ["X-Request-Id", "Content-Digest"],
     });
   }
   app.enableShutdownHooks();

@@ -9,6 +9,8 @@ const environment = z.object({
   FIREBASE_PROJECT_ID: z.string().trim().default(""),
   CONSENT_TERMS_VERSION: z.string().min(1).default("v1"),
   MEDIA_BASE_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal("")]).default(""),
+  MEDIA_OBJECT_ROOT: z.string().trim().default(""),
+  MODEL_ARTIFACT_ROOT: z.string().trim().default(""),
 });
 
 export function readConfig() {

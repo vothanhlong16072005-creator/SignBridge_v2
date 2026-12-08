@@ -235,6 +235,7 @@ model ModelVersion {
   role          ModelRole
   manifest      Json
   manifest_uri  String?
+  runtime_bundle Json?
 
   labels           ModelLabel[]
   lessons          LessonRevision[]
@@ -347,6 +348,7 @@ model PackRevision {
   sha256        String    @db.Char(64)
   model_version String
   published_at  DateTime? @db.Timestamptz(3)
+  manifest_snapshot Json?
 
   pack    Pack         @relation(fields: [pack_id], references: [id])
   model   ModelVersion @relation(fields: [model_version], references: [version])

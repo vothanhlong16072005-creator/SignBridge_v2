@@ -10,7 +10,9 @@
     "start": "node dist/src/main.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "pack:build": "tsx src/packs/pack-cli.ts build",
+    "pack:register-model": "tsx src/packs/pack-cli.ts register-model"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",
