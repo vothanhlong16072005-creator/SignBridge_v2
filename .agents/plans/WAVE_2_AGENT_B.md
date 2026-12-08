@@ -35,7 +35,7 @@
 
 ---
 
-### [ ] Task B2.2: `apps/web` — Trang CMS `/staff` cho Biên tập viên & Người duyệt
+### [x] Task B2.2: `apps/web` — Trang CMS `/staff` cho Biên tập viên & Người duyệt
 - **Phạm vi file:** `apps/web/src/app/(shell)/staff/**`, `apps/web/src/components/staff/**`, `apps/web/src/components/layout/AppShell.tsx`, `apps/web/src/test/**`
 - **Yêu cầu thực hiện:**
   1. Cập nhật điều hướng trong `AppShell`: hiển thị mục CMS (`/staff`) khi tài khoản có quyền `edit`, `publish` hoặc `revoke` (dựa trên `profile.permissions` từ `GET /me`).

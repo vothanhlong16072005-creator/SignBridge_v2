@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createWebApiClient, type SignBridgeClient } from "@/lib/api/client";
+import { createResilientFetch } from "@/lib/api/resilient-fetch";
 import { ensureMockWorkerStarted } from "@/lib/api/msw-browser";
 import {
   createFirebaseWebAuthAdapter,
@@ -28,6 +29,8 @@ export type AuthStatus =
 
 interface ApiContextValue {
   client: SignBridgeClient;
+  apiBaseUrl: string;
+  authorizedFetch: (path: string, init?: RequestInit) => Promise<Response>;
   isReady: boolean;
   useMockApi: boolean;
   authStatus: AuthStatus;
@@ -118,6 +121,33 @@ export function ApiProvider({
     setAuthError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
   }, [useMockApi]);
 
+  const resilientFetch = useMemo(
+    () =>
+      createResilientFetch({
+        refreshToken: useMockApi
+          ? undefined
+          : () => authAdapter.getIdToken(true),
+        onSessionExpired: useMockApi ? undefined : handleSessionExpired,
+      }),
+    [authAdapter, handleSessionExpired, useMockApi],
+  );
+
+  const authorizedFetch = useCallback(
+    async (path: string, init?: RequestInit) => {
+      const url = new URL(env.apiBaseUrl.replace(/\/$/, "") + path);
+      const headers = new Headers(init?.headers);
+      headers.set("Accept", "application/json");
+      const token = useMockApi
+        ? env.mockToken
+        : await authAdapter.getIdToken(false);
+      if (token) {
+        headers.set("Authorization", `Bearer ${token}`);
+      }
+      return resilientFetch(url, { ...init, headers });
+    },
+    [authAdapter, env.apiBaseUrl, env.mockToken, resilientFetch, useMockApi],
+  );
+
   const client = useMemo(() => {
     if (clientOverride) return clientOverride;
     if (useMockApi) {
@@ -207,6 +237,8 @@ export function ApiProvider({
   const value = useMemo<ApiContextValue>(
     () => ({
       client,
+      apiBaseUrl: env.apiBaseUrl,
+      authorizedFetch,
       isReady,
       useMockApi,
       authStatus,
@@ -223,8 +255,10 @@ export function ApiProvider({
       authAdapter.isConfigured,
       authError,
       authStatus,
+      authorizedFetch,
       clearAuthError,
       client,
+      env.apiBaseUrl,
       isReady,
       registerWithEmail,
       signInWithEmail,
@@ -260,4 +294,8 @@ export function useApi(): ApiContextValue {
     throw new Error("useApi must be used within ApiProvider");
   }
   return context;
+}
+
+export function useOptionalApi(): ApiContextValue | null {
+  return useContext(ApiContext);
 }
