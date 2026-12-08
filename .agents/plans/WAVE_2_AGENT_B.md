@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task B2.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task B2.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-b/wave-2` tại worktree `../signbridge-agent-b-w2`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_B.md`, `.agents/WAVE_BOARD.md`, `docs/01-FEATURES.md`, `docs/02-API-CONTRACT.md`, `docs/04-DESIGN-LINKS.md`, `docs/05-TECH-STACK.md`, `docs/06-STYLE-GUIDE.md` và `apps/mobile/android-toolchain.properties`.
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task B2.1: `apps/web` — Firebase Web Auth & Xử lý Conflict/Token Refresh (Hoãn từ W1)
+### [x] Task B2.1: `apps/web` — Firebase Web Auth & Xử lý Conflict/Token Refresh (Hoãn từ W1)
 - **Phạm vi file:** `apps/web/src/lib/auth/**`, `apps/web/src/lib/api/**`, `apps/web/src/components/providers/**`, `apps/web/src/app/(shell)/account/**`, `apps/web/.env.example`, `apps/web/package.json`
 - **Yêu cầu thực hiện:**
   1. Tích hợp Firebase Authentication Web SDK (`firebase/auth`) vào `apps/web`:
@@ -35,7 +35,7 @@
 
 ---
 
-### [ ] Task B2.2: `apps/web` — Trang CMS `/staff` cho Biên tập viên & Người duyệt
+### [x] Task B2.2: `apps/web` — Trang CMS `/staff` cho Biên tập viên & Người duyệt
 - **Phạm vi file:** `apps/web/src/app/(shell)/staff/**`, `apps/web/src/components/staff/**`, `apps/web/src/components/layout/AppShell.tsx`, `apps/web/src/test/**`
 - **Yêu cầu thực hiện:**
   1. Cập nhật điều hướng trong `AppShell`: hiển thị mục CMS (`/staff`) khi tài khoản có quyền `edit`, `publish` hoặc `revoke` (dựa trên `profile.permissions` từ `GET /me`).
@@ -53,7 +53,7 @@
 
 ---
 
-### [ ] Task B2.3: `apps/mobile` — Khởi tạo Expo Development Build & Nền tảng Monorepo
+### [x] Task B2.3: `apps/mobile` — Khởi tạo Expo Development Build & Nền tảng Monorepo
 - **Phạm vi file:** `apps/mobile/**`
 - **Yêu cầu thực hiện:**
   1. Khởi tạo dự án Expo (TypeScript strict, Development Build workflow) trong `apps/mobile`, tuân thủ baseline `apps/mobile/android-toolchain.properties` (`compileSdk=36`, `targetSdk=36`, `buildToolsVersion=36.0.0`, `javaVersion=17`).
@@ -66,7 +66,7 @@
 
 ---
 
-### [ ] Task B2.4: `apps/mobile` — Offline Pack Staging, Atomic Swap (`expo-file-system`) & SQLite Outbox (`expo-sqlite`)
+### [x] Task B2.4: `apps/mobile` — Offline Pack Staging, Atomic Swap (`expo-file-system`) & SQLite Outbox (`expo-sqlite`)
 - **Phạm vi file:** `apps/mobile/src/storage/**`, `apps/mobile/src/sync/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Thiết kế schema `expo-sqlite` và repository tách hoàn toàn theo `firebase_uid`:
@@ -85,7 +85,7 @@
 
 ---
 
-### [ ] Task B2.5: `apps/mobile` — Native Kotlin Module (CameraX + MediaPipe + LiteRT) & Luồng Học Offline
+### [x] Task B2.5: `apps/mobile` — Native Kotlin Module (CameraX + MediaPipe + LiteRT) & Luồng Học Offline
 - **Phạm vi file:** `apps/mobile/modules/signbridge-vision/**`, `apps/mobile/src/inference/**`, `apps/mobile/src/screens/**`, `apps/mobile/src/app/**`
 - **Yêu cầu thực hiện:**
   1. Xây dựng Expo native module Kotlin (`modules/signbridge-vision/android/...`) chạy trực tiếp trên Android:
@@ -104,7 +104,7 @@
 
 ---
 
-### [ ] Task B2.6: Kiểm thử thực địa trên Galaxy S23 (Chế độ máy bay) & Đồng bộ lên Web
+### [x] Task B2.6: Kiểm thử thực địa trên Galaxy S23 (Chế độ máy bay) & Đồng bộ lên Web
 - **Phạm vi file:** `apps/mobile/**`, `.agents/plans/WAVE_2_AGENT_B.md`
 - **Yêu cầu thực hiện:**
   1. Trên **Galaxy S23 thật** (hoặc ghi nhận rõ `"chưa đo"` nếu không có thiết bị kết nối, **tuyệt đối không dùng số giả lập**):
@@ -116,7 +116,7 @@
 
 ---
 
-### [ ] Task B2.7: Kiểm thử tổng thể cuối Wave 2 (Agent B)
+### [x] Task B2.7: Kiểm thử tổng thể cuối Wave 2 (Agent B)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/web typecheck`, `pnpm --filter ./apps/web test`, `pnpm --filter ./apps/web build`, `pnpm --filter ./apps/mobile typecheck`, `pnpm --filter ./apps/mobile test`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/web/**`, `apps/mobile/**` và `.agents/plans/WAVE_2_AGENT_B.md`.

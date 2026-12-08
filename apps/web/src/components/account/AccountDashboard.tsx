@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { Bookmark, CheckCircle2, RefreshCw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  AlertTriangle,
+  Bookmark,
+  CheckCircle2,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
 import type { ConsentPurpose } from "@signbridge/shared-domain";
@@ -63,6 +71,12 @@ type LoadState =
     }
   | { status: "error"; message: string };
 
+interface PendingTermsChange {
+  purpose: ConsentPurpose;
+  granted: boolean;
+  termsVersion: string;
+}
+
 function buildConsentMap(
   items: ConsentRecord[],
   installationId: string,
@@ -93,17 +107,44 @@ function buildConsentMap(
 }
 
 export function AccountDashboard() {
-  const { client } = useApi();
+  const {
+    client,
+    useMockApi,
+    authStatus,
+    user,
+    authError,
+    isFirebaseConfigured,
+    signInWithEmail,
+    registerWithEmail,
+    signInWithGoogle,
+    signOut,
+    clearAuthError,
+  } = useApi();
+
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [pendingPurpose, setPendingPurpose] = useState<ConsentPurpose | null>(
     null,
   );
+  const [pendingTermsChange, setPendingTermsChange] =
+    useState<PendingTermsChange | null>(null);
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
   } | null>(null);
 
+  const [authMode, setAuthMode] = useState<"signin" | "register">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+
+  const needsSignIn =
+    !useMockApi &&
+    (authStatus === "unauthenticated" || authStatus === "session_expired");
+
   const loadAccount = useCallback(async () => {
+    if (!useMockApi && authStatus !== "authenticated") {
+      return;
+    }
     setState({ status: "loading" });
     const installationId = getOrCreateInstallationId();
     try {
@@ -122,22 +163,66 @@ export function AccountDashboard() {
         consents: buildConsentMap(consentsList, installationId),
         installationId,
       });
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setState({
+          status: "error",
+          message: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+        });
+        return;
+      }
       setState({
         status: "error",
         message: "Không thể tải thông tin hồ sơ. Vui lòng thử lại.",
       });
     }
-  }, [client]);
+  }, [authStatus, client, useMockApi]);
 
   useEffect(() => {
+    if (authStatus === "loading" || needsSignIn) {
+      return;
+    }
     void loadAccount();
-  }, [loadAccount]);
+  }, [authStatus, loadAccount, needsSignIn]);
 
-  const handleToggleConsent = async (purpose: ConsentPurpose) => {
+  const handleAuthSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (authBusy || !email.trim() || !password) return;
+    setAuthBusy(true);
+    clearAuthError();
+    try {
+      if (authMode === "signin") {
+        await signInWithEmail(email.trim(), password);
+      } else {
+        await registerWithEmail(email.trim(), password);
+      }
+      setPassword("");
+    } catch {
+      // Safe Vietnamese message is already captured in authError
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (authBusy) return;
+    setAuthBusy(true);
+    clearAuthError();
+    try {
+      await signInWithGoogle();
+    } catch {
+      // Safe Vietnamese message is already captured in authError
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const submitConsent = async (
+    purpose: ConsentPurpose,
+    nextGranted: boolean,
+    termsVersion: string,
+  ) => {
     if (state.status !== "ready" || pendingPurpose) return;
-    const current = state.consents[purpose];
-    const nextGranted = !current.granted;
     const scopeKey =
       purpose === "camera" ? state.installationId : "account";
 
@@ -148,9 +233,10 @@ export function AccountDashboard() {
       const updated = await client.setConsent(purpose, {
         scope_key: scopeKey,
         granted: nextGranted,
-        terms_version: "v1",
+        terms_version: termsVersion,
       });
 
+      setPendingTermsChange(null);
       setState((prev) => {
         if (prev.status !== "ready") return prev;
         return {
@@ -169,15 +255,184 @@ export function AccountDashboard() {
           : "Đã cập nhật: Đã thu hồi quyền.",
       });
     } catch (err) {
-      const message =
-        err instanceof ApiError && err.status === 409
-          ? "Điều khoản đã thay đổi. Vui lòng tải lại trang để xác nhận phiên bản mới."
-          : "Không thể lưu thay đổi quyền. Vui lòng thử lại.";
-      setNotice({ kind: "error", text: message });
+      if (err instanceof ApiError && err.status === 409) {
+        const nextVersion = err.termsVersion ?? "v2";
+        setPendingTermsChange({
+          purpose,
+          granted: nextGranted,
+          termsVersion: nextVersion,
+        });
+        setNotice({
+          kind: "error",
+          text: `Điều khoản đã cập nhật lên phiên bản ${nextVersion}. Vui lòng xác nhận phiên bản mới để lưu lựa chọn.`,
+        });
+      } else {
+        setNotice({
+          kind: "error",
+          text: "Không thể lưu thay đổi quyền. Vui lòng thử lại.",
+        });
+      }
     } finally {
       setPendingPurpose(null);
     }
   };
+
+  const handleToggleConsent = async (purpose: ConsentPurpose) => {
+    if (state.status !== "ready" || pendingPurpose) return;
+    const current = state.consents[purpose];
+    await submitConsent(
+      purpose,
+      !current.granted,
+      current.terms_version || "v1",
+    );
+  };
+
+  if (authStatus === "loading") {
+    return (
+      <div
+        className="space-y-6"
+        aria-busy="true"
+        aria-label="Đang kiểm tra trạng thái đăng nhập"
+      >
+        <div className="h-36 animate-pulse rounded-panel border border-border bg-surface" />
+        <div className="h-64 animate-pulse rounded-panel border border-border bg-surface" />
+      </div>
+    );
+  }
+
+  if (needsSignIn) {
+    return (
+      <div className="mx-auto max-w-xl space-y-6">
+        <header className="space-y-2">
+          <p className="text-sm font-medium text-primary">Tài khoản &amp; Quyền</p>
+          <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
+            {authStatus === "session_expired"
+              ? "Phiên đăng nhập đã hết hạn"
+              : "Chưa đăng nhập"}
+          </h1>
+          <p className="text-base leading-6 text-ink-muted">
+            {authStatus === "session_expired"
+              ? "Phiên làm việc của bạn đã hết hạn hoặc không thể làm mới. Vui lòng đăng nhập lại đúng tài khoản để tiếp tục."
+              : "Đăng nhập bằng tài khoản SignBridge để đồng bộ tiến độ học, danh sách từ đã lưu và quyền riêng tư."}
+          </p>
+        </header>
+
+        {authError ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-input border border-error/30 bg-error-bg px-4 py-3 text-sm font-medium text-error"
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{authError}</span>
+          </div>
+        ) : null}
+
+        {!isFirebaseConfigured ? (
+          <div
+            role="status"
+            className="rounded-panel border border-warning/30 bg-warning-bg p-5 text-sm text-warning"
+          >
+            Chưa cấu hình đầy đủ biến môi trường Firebase (`NEXT_PUBLIC_FIREBASE_*`)
+            cho chế độ API thật. Kiểm tra `apps/web/.env.example`.
+          </div>
+        ) : null}
+
+        <section
+          aria-labelledby="auth-form-heading"
+          className="rounded-panel border border-border bg-surface p-6 shadow-sm"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <h2
+              id="auth-form-heading"
+              className="text-[24px] font-semibold leading-[32px] text-ink"
+            >
+              {authMode === "signin" ? "Đăng nhập" : "Tạo tài khoản"}
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                clearAuthError();
+                setAuthMode((m) => (m === "signin" ? "register" : "signin"));
+              }}
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              {authMode === "signin"
+                ? "Chưa có tài khoản? Đăng ký"
+                : "Đã có tài khoản? Đăng nhập"}
+            </button>
+          </div>
+
+          <form onSubmit={(e) => void handleAuthSubmit(e)} className="mt-5 space-y-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="auth-email"
+                className="block text-sm font-semibold text-ink"
+              >
+                Email
+              </label>
+              <input
+                id="auth-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="hocvien@signbridge.vn"
+                className="min-h-[44px] w-full rounded-input border border-border-strong bg-surface px-3 py-2 text-base text-ink focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="auth-password"
+                className="block text-sm font-semibold text-ink"
+              >
+                Mật khẩu
+              </label>
+              <input
+                id="auth-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete={
+                  authMode === "signin" ? "current-password" : "new-password"
+                }
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="min-h-[44px] w-full rounded-input border border-border-strong bg-surface px-3 py-2 text-base text-ink focus:border-primary focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+              <button
+                type="submit"
+                disabled={authBusy || !isFirebaseConfigured}
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-base font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {authBusy
+                    ? "Đang xử lý…"
+                    : authMode === "signin"
+                      ? "Đăng nhập"
+                      : "Đăng ký tài khoản"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={authBusy || !isFirebaseConfigured}
+                onClick={() => void handleGoogleSignIn()}
+                className="inline-flex min-h-[48px] items-center justify-center rounded-input border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Tiếp tục với Google
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+    );
+  }
 
   if (state.status === "loading") {
     return (
@@ -219,11 +474,24 @@ export function AccountDashboard() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">Tài khoản &amp; Quyền</p>
-        <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
-          Hồ sơ học viên
-        </h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-primary">Tài khoản &amp; Quyền</p>
+          <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
+            Hồ sơ học viên
+          </h1>
+        </div>
+
+        {!useMockApi && authStatus === "authenticated" ? (
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
+          >
+            <LogOut className="h-4 w-4" aria-hidden="true" />
+            <span>Đăng xuất</span>
+          </button>
+        ) : null}
       </header>
 
       {/* Learner Profile & Progress Overview */}
@@ -242,6 +510,7 @@ export function AccountDashboard() {
             <p className="mt-1 text-sm text-ink-muted">
               Vai trò: {ROLE_LABELS[state.profile.role]} · Ngôn ngữ giao diện:{" "}
               {state.profile.settings.locale.toUpperCase()}
+              {user?.email ? ` · ${user.email}` : ""}
             </p>
           </div>
           <Link
@@ -297,16 +566,34 @@ export function AccountDashboard() {
 
         {notice ? (
           <div
-            role="status"
+            role={notice.kind === "error" ? "alert" : "status"}
             aria-live="polite"
-            className={`mt-4 flex items-center gap-2 rounded-input border px-4 py-3 text-sm font-medium ${
+            className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-input border px-4 py-3 text-sm font-medium ${
               notice.kind === "success"
                 ? "border-success/30 bg-success-bg text-success"
                 : "border-error/30 bg-error-bg text-error"
             }`}
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{notice.text}</span>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{notice.text}</span>
+            </div>
+            {pendingTermsChange ? (
+              <button
+                type="button"
+                disabled={pendingPurpose !== null}
+                onClick={() =>
+                  void submitConsent(
+                    pendingTermsChange.purpose,
+                    pendingTermsChange.granted,
+                    pendingTermsChange.termsVersion,
+                  )
+                }
+                className="inline-flex min-h-[40px] items-center rounded-input bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover disabled:opacity-60"
+              >
+                Xác nhận điều khoản {pendingTermsChange.termsVersion}
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -370,4 +657,3 @@ export function AccountDashboard() {
     </div>
   );
 }
-

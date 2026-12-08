@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  FileEdit,
   GraduationCap,
   RotateCcw,
   UserCircle,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useOptionalApi } from "@/components/providers/ApiProvider";
 
 export interface NavItem {
   href: string;
@@ -30,6 +32,19 @@ export const SHELL_NAV_ITEMS: readonly NavItem[] = [
   { href: "/account", label: "Hồ sơ", icon: UserCircle, matchPrefix: "/account" },
 ];
 
+export const STAFF_NAV_ITEM: NavItem = {
+  href: "/staff",
+  label: "CMS",
+  icon: FileEdit,
+  matchPrefix: "/staff",
+};
+
+const STAFF_PERMISSIONS = new Set(["edit", "publish", "revoke"]);
+
+export function hasStaffCmsPermission(permissions: readonly string[]): boolean {
+  return permissions.some((permission) => STAFF_PERMISSIONS.has(permission));
+}
+
 function isRouteActive(pathname: string, item: NavItem): boolean {
   if (pathname === item.href) return true;
   if (item.matchPrefix && pathname.startsWith(item.matchPrefix + "/")) {
@@ -38,8 +53,57 @@ function isRouteActive(pathname: string, item: NavItem): boolean {
   return false;
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  staffPermissionsOverride,
+}: {
+  children: ReactNode;
+  staffPermissionsOverride?: readonly string[];
+}) {
   const pathname = usePathname() ?? "/learn";
+  const api = useOptionalApi();
+  const [permissions, setPermissions] = useState<readonly string[]>(
+    () => staffPermissionsOverride ?? [],
+  );
+
+  useEffect(() => {
+    if (staffPermissionsOverride) {
+      setPermissions(staffPermissionsOverride);
+      return;
+    }
+    if (!api) return;
+    if (
+      !api.useMockApi &&
+      api.authStatus !== "authenticated" &&
+      api.authStatus !== "mock"
+    ) {
+      setPermissions([]);
+      return;
+    }
+    let active = true;
+    void api.client
+      .me()
+      .then((profile) => {
+        if (active) {
+          setPermissions(profile.permissions);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPermissions([]);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, staffPermissionsOverride]);
+
+  const navItems = useMemo(() => {
+    if (hasStaffCmsPermission(permissions)) {
+      return [...SHELL_NAV_ITEMS, STAFF_NAV_ITEM];
+    }
+    return SHELL_NAV_ITEMS;
+  }, [permissions]);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -68,7 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Điều hướng chính"
             className="hidden items-center gap-1 md:flex"
           >
-            {SHELL_NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const active = isRouteActive(pathname, item);
               const Icon = item.icon;
               return (
@@ -114,7 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
 
             <nav aria-label="Điều hướng chính" className="mt-8 space-y-2">
-              {SHELL_NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const active = isRouteActive(pathname, item);
                 const Icon = item.icon;
                 return (
@@ -162,8 +226,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Điều hướng dưới màn hình"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur md:hidden"
       >
-        <ul className="grid grid-cols-4 gap-1 px-2 py-1.5">
-          {SHELL_NAV_ITEMS.map((item) => {
+        <ul
+          className={`grid gap-1 px-2 py-1.5 ${
+            navItems.length > 4 ? "grid-cols-5" : "grid-cols-4"
+          }`}
+        >
+          {navItems.map((item) => {
             const active = isRouteActive(pathname, item);
             const Icon = item.icon;
             return (
@@ -188,4 +256,3 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
