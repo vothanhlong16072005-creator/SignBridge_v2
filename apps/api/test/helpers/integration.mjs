@@ -38,16 +38,19 @@ export async function integrationApp(t) {
   });
   async function account(role = "learner", enrolled = true) {
     const uid = "integration-" + randomUUID();
-    const token = randomUUID();
-    sessions.set(token, uid);
     const row = enrolled
       ? await database.user.create({ data: { auth_subject: uid, display_name: "Integration learner", role } })
       : null;
-    return {
-      id: row?.id,
-      request: (path, options) => request(path, { ...options, token }),
-      sdk: createClient({ baseUrl, token: () => token }),
-    };
+    function device() {
+      const token = randomUUID();
+      sessions.set(token, uid);
+      return {
+        id: row?.id,
+        request: (path, options) => request(path, { ...options, token }),
+        sdk: createClient({ baseUrl, token: () => token }),
+      };
+    }
+    return { ...device(), device };
   }
   return { database, request, account, sdk: createClient({ baseUrl }), onCleanup: callback => cleanups.push(callback) };
 }

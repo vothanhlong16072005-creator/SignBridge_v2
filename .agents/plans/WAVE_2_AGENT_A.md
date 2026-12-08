@@ -68,7 +68,7 @@ Bundle `asl-practice-popsign-1` ở phạm vi `runtime_parity_only`. Macro-F1 đ
 
 ---
 
-### [ ] Task A2.4: Kiểm thử Đồng bộ trễ đa Thiết bị & Độ bền Retry (`apps/api`)
+### [x] Task A2.4: Kiểm thử Đồng bộ trễ đa Thiết bị & Độ bền Retry (`apps/api`)
 - **Phạm vi file:** `apps/api/test/attempts.test.mjs`, `apps/api/test/learner.test.mjs`, `apps/api/src/attempts/**`, `apps/api/src/me/**`
 - **Yêu cầu thực hiện:**
   1. Mở rộng integration test cho đồng bộ trễ phức tạp:
