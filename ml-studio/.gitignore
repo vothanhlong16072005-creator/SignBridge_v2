@@ -1,4 +1,7 @@
 /.pytest_cache/
 /tests/.pytest_cache/
+/.popsign-cache/
 !/artifacts/asl-practice-baseline-1/practice.onnx
 !/artifacts/asl-practice-baseline-1/practice.tflite
+!/artifacts/asl-practice-popsign-1/practice.onnx
+!/artifacts/asl-practice-popsign-1/practice.tflite

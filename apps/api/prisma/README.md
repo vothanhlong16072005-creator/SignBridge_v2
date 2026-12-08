@@ -25,3 +25,16 @@ API mặc định phục vụ tại `http://127.0.0.1:3001/api/v1`. PostgreSQL 1
 Tạo `signbridge_test` một lần bằng `docker compose -p signbridge-wave1 -f infra/docker-compose.yml exec -T postgres createdb -U signbridge signbridge_test`. Chạy migration và seed với `DATABASE_URL` trỏ về DB này. Sau đó đặt `TEST_DATABASE_URL` về cùng DB khi chạy `pnpm --filter ./apps/api test`. Các bài tích hợp chạy HTTP và PostgreSQL thật với trình xác minh token được thay bằng fixture.
 
 Migration bổ sung các ràng buộc PostgreSQL dùng SQL trực tiếp, gồm `MATCH FULL`, check constraints và partial unique indexes. Giữ các ràng buộc khi tạo migration tiếp theo.
+
+## Tạo revision pack
+
+Sau khi migrate, đặt `MODEL_ARTIFACT_ROOT` thành đường dẫn tuyệt đối tới thư mục chứa các bundle theo phiên bản. Mỗi bundle có `manifest-onnx.json`, `manifest-litert.json` và các file được khai báo trong hai manifest. Lệnh đăng ký kiểm tra SHA-256, kích thước, nhãn và cấu hình tiền xử lý của hai runtime. Một phiên bản đã đăng ký giữ nguyên artifact.
+
+```powershell
+pnpm --filter ./apps/api pack:register-model <model-version>
+pnpm --filter ./apps/api pack:build <pack-uuid> <model-version> <lesson-uuid>:<revision>
+```
+
+Truyền thêm cặp `<lesson-uuid>:<revision>` để gom nhiều bài đã công khai. Với object storage, cấu hình `MEDIA_BASE_URL` và dùng object key có phiên bản. Để API phục vụ file cục bộ, để trống `MEDIA_BASE_URL` và đặt `MEDIA_OBJECT_ROOT` tới thư mục chứa object. Lệnh build kiểm kích thước và SHA-256 của file cục bộ trước khi mở pack.
+
+API trả `Content-Digest` cho JSON manifest và file do API phục vụ. Trường `bytes` trong pack là tổng dung lượng media, còn manifest model có dung lượng và SHA-256 riêng cho từng file. Khi thu hồi quyền, API lọc media khỏi các revision đã phục vụ và chặn tải lại qua endpoint cục bộ. Nội dung snapshot và SHA-256 gốc được giữ lại trong PostgreSQL.

@@ -1,0 +1,5 @@
+.env.staging
+!.env.staging.example
+secrets/
+*.dump
+__pycache__/

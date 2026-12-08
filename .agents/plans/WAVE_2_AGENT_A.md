@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task A2.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task A2.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-a/wave-2` tại worktree `../signbridge-agent-a-w2`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_A.md`, `.agents/WAVE_BOARD.md`, `docs/02-API-CONTRACT.md`, `docs/03-DATABASE.md`, `docs/07-AI-EVALUATION.md`, `docs/08-OPERATIONS.md` và `docs/99-PROGRESS-LOG.md` (mục Gate 1).
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task A2.1: API CMS Nội bộ (`/api/v1/staff/*`) & Thu hồi quyền Media
+### [x] Task A2.1: API CMS Nội bộ (`/api/v1/staff/*`) & Thu hồi quyền Media
 - **Phạm vi file:** `apps/api/src/staff/**`, `apps/api/src/signs/**`, `apps/api/src/auth/**`, `apps/api/test/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt phân quyền Role Guard ở server dựa trên `permissionForRole` từ `@signbridge/shared-domain` (`editor`/`admin` cho tạo/sửa nháp và media; `reviewer`/`admin` cho publish và revoke; bỏ qua role trong body/header).
@@ -36,7 +36,7 @@
 
 ---
 
-### [ ] Task A2.2: Pack Builder Bất biến & Phục vụ Asset/Model đa Runtime
+### [x] Task A2.2: Pack Builder Bất biến & Phục vụ Asset/Model đa Runtime
 - **Phạm vi file:** `apps/api/src/packs/**`, `apps/api/prisma/**`, `apps/api/test/packs.test.mjs`
 - **Yêu cầu thực hiện:**
   1. Xây dựng service/CLI tạo `pack_revisions` bất biến: gom các `lesson_revisions` đã `published`, lọc bỏ media đã `revoked_at` và sign chưa `published`, tính `bytes` và `sha256` tổng thể của manifest.
@@ -49,7 +49,8 @@
 
 ---
 
-### [ ] Task A2.3: Nâng cấp `ml-studio` sang Checkpoint thật & Artifact LiteRT cho S23
+### [x] Task A2.3: Nâng cấp `ml-studio` sang Checkpoint thật & Artifact LiteRT cho S23
+Bundle `asl-practice-popsign-1` ở phạm vi `runtime_parity_only`. Macro-F1 đạt 0,8189 (mục tiêu 0,85), false accept 2,60% (5/192), parity top-1 đạt 100% trên 4 golden fixture ở Keras, ONNX Runtime, LiteRT và ONNX Web. Hoãn tinh chỉnh đến khi có dữ liệu Pilot thực tế từ người ký mới.
 - **Phạm vi file:** `ml-studio/**`
 - **Yêu cầu thực hiện:**
   1. Xác minh nguồn, quyền sử dụng (license) và tích hợp mô hình thật cho Tầng 1 (`hoyso48` ISLR hoặc baseline có thể tái hiện trên tập dữ liệu pilot 10–15 nhãn). Tách người ký theo `identity` giữa tập tuning và tập test.
@@ -67,7 +68,7 @@
 
 ---
 
-### [ ] Task A2.4: Kiểm thử Đồng bộ trễ đa Thiết bị & Độ bền Retry (`apps/api`)
+### [x] Task A2.4: Kiểm thử Đồng bộ trễ đa Thiết bị & Độ bền Retry (`apps/api`)
 - **Phạm vi file:** `apps/api/test/attempts.test.mjs`, `apps/api/test/learner.test.mjs`, `apps/api/src/attempts/**`, `apps/api/src/me/**`
 - **Yêu cầu thực hiện:**
   1. Mở rộng integration test cho đồng bộ trễ phức tạp:
@@ -81,7 +82,7 @@
 
 ---
 
-### [ ] Task A2.5: Hạ tầng Staging tách biệt, Kịch bản Backup/Restore & Script CI
+### [x] Task A2.5: Hạ tầng Staging tách biệt, Kịch bản Backup/Restore & Script CI
 - **Phạm vi file:** `infra/**`
 - **Yêu cầu thực hiện:**
   1. Tạo cấu hình môi trường Staging tách biệt trong `infra/` (`infra/docker-compose.staging.yml`, `infra/.env.staging.example`) tách DB, bucket/media base URL, khóa Firebase project và cấu hình CORS khỏi môi trường local/production.
@@ -97,7 +98,7 @@
 
 ---
 
-### [ ] Task A2.6: Kiểm thử tổng thể cuối Wave 2 (Agent A)
+### [x] Task A2.6: Kiểm thử tổng thể cuối Wave 2 (Agent A)
 - **Yêu cầu thực hiện:**
   1. Chạy lại toàn bộ `pnpm --filter ./apps/api typecheck`, `pnpm --filter ./apps/api build`, `pnpm --filter ./apps/api test` (với `TEST_DATABASE_URL`, **0 skipped**), `pytest ml-studio/tests`, `python ml-studio/evaluate_parity.py`, `node ml-studio/verify_web_fixture.mjs` và script diễn tập backup/restore.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/api/**`, `ml-studio/**`, `infra/**` và `.agents/plans/WAVE_2_AGENT_A.md`.

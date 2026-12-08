@@ -72,6 +72,7 @@ model User {
 
   signs            Sign[]
   sign_revisions   SignRevision[]
+  reviewed_signs   SignRevision[]     @relation("SignRevisionReviewer")
   reviewed_media   MediaAsset[]
   attempts         Attempt[]
   progress         UserLessonProgress[]
@@ -122,9 +123,12 @@ model SignRevision {
   normalized_search String
   topic             String
   instructions_vi   String        @default("")
+  reviewer          String?       @db.Uuid
+  reviewed_at       DateTime?     @db.Timestamptz(3)
 
   sign          Sign                @relation("SignRevisions", fields: [sign_id], references: [id])
   editor        User                @relation(fields: [last_edited_by], references: [id])
+  review_by     User?               @relation("SignRevisionReviewer", fields: [reviewer], references: [id], onDelete: SetNull)
   published_for Sign[]              @relation("PublishedRevision")
   media         SignRevisionMedia[]
 
@@ -159,12 +163,14 @@ model MediaAsset {
   reviewer      String?   @db.Uuid
   reviewed_at   DateTime? @db.Timestamptz(3)
   revoked_at    DateTime? @db.Timestamptz(3)
+  revoke_reason String?
 
   sign      Sign                @relation(fields: [sign_id], references: [id])
   review_by User?               @relation(fields: [reviewer], references: [id])
   revisions SignRevisionMedia[]
 
   @@unique([sign_id, id])
+  @@index([sign_id, sha256])
   @@map("media_assets")
 }
 
@@ -229,6 +235,7 @@ model ModelVersion {
   role          ModelRole
   manifest      Json
   manifest_uri  String?
+  runtime_bundle Json?
 
   labels           ModelLabel[]
   lessons          LessonRevision[]
@@ -341,6 +348,7 @@ model PackRevision {
   sha256        String    @db.Char(64)
   model_version String
   published_at  DateTime? @db.Timestamptz(3)
+  manifest_snapshot Json?
 
   pack    Pack         @relation(fields: [pack_id], references: [id])
   model   ModelVersion @relation(fields: [model_version], references: [version])

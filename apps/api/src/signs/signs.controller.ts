@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
+import { Controller, Get, Header, Param, Query } from "@nestjs/common";
 import { z } from "zod";
 import { normalizeSearch } from "../../prisma/search-text.js";
 import { Database } from "../auth/database.js";
@@ -14,6 +14,7 @@ export class SignsController {
   constructor(private readonly database: Database) {}
 
   @Get()
+  @Header("Cache-Control", "no-store")
   async list(@Query(new ZodPipe(signQuery)) query: z.infer<typeof signQuery>) {
     const { limit, cursor, topic } = query;
     const after = readCursor(cursor, namespace, uuid);
@@ -34,6 +35,7 @@ export class SignsController {
   }
 
   @Get(":id")
+  @Header("Cache-Control", "no-store")
   async detail(@Param("id", new ZodPipe(uuid)) id: string) {
     const sign = await this.database.sign.findFirst({ where: { id, ...publicSign }, select: publicSignSelection });
     return sign ? signDetail(sign) : notFound();

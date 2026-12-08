@@ -1,3 +1,4 @@
+import json
 from shutil import copytree
 
 import numpy as np
@@ -12,6 +13,23 @@ from export_model import export_bundle
 def test_committed_model_runtime_parity():
     metrics = evaluate(BUNDLE)
     assert metrics["cases"] == 4
+    assert metrics["top_1_agreement"] == 1
+    assert max(metrics["max_absolute_probability_delta"].values()) < MAX_PROBABILITY_DELTA
+
+
+def test_real_checkpoint_runtime_parity_and_report():
+    directory = ARTIFACTS / "asl-practice-popsign-1"
+    manifests = verify_bundle(directory)
+    report = json.loads((directory / "benchmark.json").read_bytes())
+    for manifest in manifests.values():
+        assert manifest["training_data"]["kind"] == "real"
+        assert manifest["confidence_threshold"] == report["confidence_threshold"]
+        assert manifest["deployment_scope"] == ("learner_practice" if report["targets_met"] else "runtime_parity_only")
+    held_out = report["held_out"]
+    assert sum(label["support"] for label in held_out["per_label"].values()) == held_out["positives"]
+    assert held_out["false_accept_rate"] == held_out["false_accepts"] / held_out["negative_trials"]
+    assert held_out["samples"] == held_out["positives"] + held_out["negative_trials"]
+    metrics = evaluate(directory)
     assert metrics["top_1_agreement"] == 1
     assert max(metrics["max_absolute_probability_delta"].values()) < MAX_PROBABILITY_DELTA
 

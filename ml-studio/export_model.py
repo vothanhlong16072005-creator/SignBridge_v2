@@ -47,6 +47,10 @@ def export_litert(model: tf.keras.Model, path: Path) -> None:
         probabilities, _ = model.stateless_call(weights, [], landmarks, training=False)
         return {"probabilities": probabilities}
 
+    export_litert_function(module, predict, path)
+
+
+def export_litert_function(module, predict, path: Path) -> None:
     with TemporaryDirectory() as directory:
         tf.saved_model.save(module, directory, signatures={"serving_default": predict})
         converter = tf.lite.TFLiteConverter.from_saved_model(directory)

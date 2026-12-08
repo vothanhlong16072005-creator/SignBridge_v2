@@ -75,11 +75,14 @@ test("learner state is isolated and progress merges under concurrent retries", {
     assert.deepEqual((await a.sdk.progress({ status: "in_progress" })).items, []);
     assert.deepEqual(await a.sdk.saveProgress(PILOT_LESSON_ID, { locked_revision: 1, current_position: 0, status: "in_progress" }), completed);
     assert.deepEqual((await b.sdk.progress()).items, []);
-    const conflict = await a.request(lesson, {
+    const phone = a.device();
+    const conflict = await phone.request(lesson, {
       method: "PUT", body: { locked_revision: 2, current_position: 0, status: "in_progress" },
     });
     assert.equal(conflict.status, 409);
-    assert.deepEqual((await conflict.json()).error.state, completed);
+    const revisionError = contracts.errorEnvelope.parse(await conflict.json()).error;
+    assert.equal(revisionError.code, "REVISION_CONFLICT");
+    assert.deepEqual(revisionError.state, completed);
 
     await a.sdk.saveSign(id);
     await a.sdk.saveSign(id);
@@ -94,7 +97,13 @@ test("learner state is isolated and progress merges under concurrent retries", {
     assert.equal((await a.request(saved + "?user_id=" + b.id, { method: "DELETE" })).status, 204);
 
     const currentTerms = (await a.sdk.consents(installation)).find(consent => consent.purpose === "camera").terms_version;
-    assert.equal((await setConsent({ granted: true, terms_version: "old-terms" })).status, 409);
+    const stale = await phone.request("/me/consents/camera", {
+      method: "PUT", body: { scope_key: installation, granted: true, terms_version: "old-terms" },
+    });
+    assert.equal(stale.status, 409);
+    const termsError = contracts.errorEnvelope.parse(await stale.json()).error;
+    assert.equal(termsError.code, "TERMS_CHANGED");
+    assert.equal(termsError.terms_version, currentTerms);
     const grant = await a.sdk.setConsent("camera", { granted: true, scope_key: installation, terms_version: currentTerms });
     const retry = await a.sdk.setConsent("camera", { granted: true, scope_key: installation, terms_version: currentTerms });
     assert.deepEqual(retry, grant);
