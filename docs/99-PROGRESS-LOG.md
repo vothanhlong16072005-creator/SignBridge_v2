@@ -89,3 +89,39 @@ Hai worktree nằm ngang cấp với SignBridge-v2. Đã sửa metadata Git sau 
   - **(a) Độ chính xác model thực tế:** `asl-practice-popsign-1` giữ `deployment_scope: "runtime_parity_only"` (`fixture_only: true`) vì trên tập held-out (717 mẫu, 3 người ký tách rời, 192 lượt âm) đạt `macro-F1 = 0,8189` (< mục tiêu `0,85`), `false accept = 5/192 = 2,60%` (đạt `<= 5%`); nhãn `dog` (F1 `0,5797`) và `book` (F1 `0,6761`) chờ dữ liệu Pilot người ký mới để tinh chỉnh ở Wave 3.
   - **(b) Thiết bị Galaxy S23 vật lý:** **chưa đo** (không có thiết bị S23 cắm `adb` tại thời điểm Gate 2; không dùng số giả lập). Toàn bộ logic `expo-sqlite` outbox tách theo `uid`, `expo-file-system` staging/SHA-256/atomic swap, crash recovery và Kotlin preprocessor đã kiểm chứng bằng test tự động.
   - Nguồn video học liệu Pilot có bản quyền công khai & endpoint `/reverse-search*` / Studio chuyển sang Wave 3.
+
+## 2026-12-09 — Sync Gate 3 (`gate/wave-3`) — PASS (hoãn có điều kiện)
+
+- **Nguồn tích hợp & BASE:**
+  - `main` BASE trước Gate 3: `5c4f32e1d60dccbad4e866fff060566c52e82852`
+  - `agent-a/wave-3` HEAD: `b67de6f26bbc328b6d7ade97de0a50813e2a65cc`
+  - `agent-b/wave-3` HEAD: `5b889ab741ce7cd56806dca1de07f1f0acc51337`
+  - `git merge --no-ff` sạch, 0 conflict, 100% file của Agent A và Agent B nằm đúng phạm vi sở hữu trước Gate.
+- **Đồng bộ hợp đồng & đóng băng Wave 4 (bước 3):**
+  - Hợp nhất client/server Reverse Search sang `asl-practice-popsign-1` + `holistic-543` + khung `543` điểm `[x, y, z]`: cập nhật `packages/api-sdk/src/contracts.ts`, `apps/web/src/components/dictionary/ReverseSearchPanel.tsx`, `apps/mobile/src/inference/reverse-search-service.ts`, `apps/mobile/src/inference/offline-vision.ts`, và `apps/mobile/modules/signbridge-vision/android/src/main/java/expo/modules/signbridgevision/SignBridgeVisionModule.kt`.
+  - Đóng băng hợp đồng Wave 4 tương thích ngược trong `packages/shared-domain`, `packages/ml-contract`, `packages/api-sdk` (Live Room `/rooms`, `/rooms/:id/join`, `/rooms/:id/ice-servers`, `/rooms/:id/end`, signaling & subtitle `sequence_id` đơn điệu, cùng manifest `task: "spelling"` / `ctc_greedy` / `alphabet` / `blank_token_index`), tài liệu hóa vào `docs/02-API-CONTRACT.md`, `docs/03-DATABASE.md`, `docs/07-AI-EVALUATION.md`, và bổ sung cài đặt phụ thuộc Python `apps/ai-service/requirements.txt` trong `.github/workflows/gate.yml`.
+- **Phiên bản SDK / Model & Checksum Artifact (`ml-studio/artifacts/reverse-popsign-1`):**
+  - `@signbridge/shared-domain`, `@signbridge/ml-contract`, `@signbridge/api-sdk`, `@signbridge/landmark-core`: `0.1.0`
+  - Model tra ngược (`asl-practice-popsign-1`):
+    - `assets.json`: 407 B, SHA-256 `6399e323b28bdc88d17630dda0f95db9faeaac829e5acbdf8074f31933ce0462`
+    - `benchmark.json`: 619 B, SHA-256 `f464a26c0da8ee795c6fd84d76242f13dddbf0d887116d20299d94a32b67077b`
+    - `citizen-test.json`: 1.483 B, SHA-256 `48926f0bbbffd421d95d1f8bb73c4b1be54b121fff5bf080d31af294e64f9cb1`
+    - `golden.json`: 1.218 B, SHA-256 `29f1f65b1679a2cf8ac316b6338ddcf4fd3d0634cce6e427a3712cbab8756251`
+    - Tham chiếu từ `assets.json` / `golden.json`: `practice.onnx` 576.336 B (`ff75dc50d252d31c8dba50cf58d1e05bc6980c5e8f73f9b002e3e1dc7f4236b7`), `labels.json` 72 B (`aad1c1ce8979c431259dd353f7f8bcae9163bdb9017362d742b353917692670a`), `golden_fixtures.json` 369.110 B (`2bda6758320d46dc0804ff6abdfbc49d2bb1ad1fc9e5ad876b997cb7a283db7d`).
+- **Số đo kiểm chứng thực tế tại Gate 3:**
+  - `pnpm install --frozen-lockfile` & `pnpm check`: PASS (21/21 Turbo tasks; `@signbridge/shared-domain` 11/11, `@signbridge/ml-contract` 4/4, `@signbridge/web` 12 files / 47 tests & 10 routes Next build, `@signbridge/mobile` 6 files / 20 tests & Android bundle export).
+  - `ml-studio/verify_pilot_fixture.py`: `Synthetic fixture matches Python reference`.
+  - `infra/scripts/database_gate.py gate`:
+    - PostgreSQL 16 tạm + 3 Prisma migrations + `db:seed` + `@signbridge/api` `typecheck` & `test`: **16/16 PASS** (0 fail, 0 skipped, 28.080 ms).
+    - `pytest ml-studio/tests`: **8 passed** (9,58s).
+    - `pytest apps/ai-service/tests`: **4 passed**, 1 warning (2,06s).
+    - `evaluate_parity.py`: 4 cases, `top_1_agreement: 1.0`, `max_absolute_probability_delta: 5.21540641784668e-08`.
+    - `verify_web_fixture.mjs`: `asl-practice-popsign-1` 4 golden tensors khớp cả hai manifest, ONNX Web top-1 100%, `max Δ 5.960464477539063e-8`.
+    - Backup/restore & offline replay drill: 5 bảng dữ liệu khớp hoàn toàn trước và sau replay HTTP 200.
+  - Smoke test E2E thật (`PostgreSQL 16` + `apps/api` + `apps/ai-service` `uvicorn` ONNX thật + `@signbridge/api-sdk`): chưa cấp consent trả HTTP `403 CONSENT_REQUIRED` -> cấp `reverse_landmarks` 200 -> `POST /reverse-search` (543 điểm từ `golden_fixtures.json` `cases[0]`) trả `matched` 5 ứng viên với top-1 `apple` khớp `expected_top1` -> `POST /feedback` idempotent + `409` khi đổi chọn -> `POST /studio/compose` (`["FS:Mai", "NOT", "WATER"]`, `vi`) bảo toàn token với `status: "fallback"` khi không cấu hình `LLM_API_KEY`.
+  - Benchmark AI ghi nhận (nguồn tĩnh): PopSign Public test `311/332 = 93,67%` (2 signers, 7 `insufficient_signal`, `webcam_measured: false`); ASL Citizen 30 clip / 10 signers (MediaPipe Holistic 0.10.21 CPU): ST-GCN `25/30 = 83,33%` (2.731 lớp) và baseline PopSign `26/30 = 86,67%` (10 họ gloss, `fish: 0/3`).
+  - Gradle Android (`:signbridge-vision:testDebugUnitTest :signbridge-vision:assembleDebug :app:compileDebugKotlin`): Agent B đã kiểm chứng `BUILD SUCCESSFUL` (246 tasks, 3m 53s) trên `5b889ab` **trước** chỉnh sửa 3 dòng phát đủ 543 landmark trong `SignBridgeVisionModule.kt` tại bước đồng bộ hợp đồng Gate 3.
+- **Phần hoãn có điều kiện đã chốt & quyết định mở:**
+  - **(a) Độ phủ tra ngược qua webcam Pilot:** `pilot_webcam_measured: false` — chưa đo thực tế trên người ký Pilot qua webcam (mục tiêu `recall@5 >= 75%` vẫn đang chờ thu thập dữ liệu Pilot).
+  - **(b) Độ chính xác model thực tế:** `asl-practice-popsign-1` vẫn giữ `deployment_scope: "runtime_parity_only"` (`macro-F1 = 0,8189 < 0,85`, `false accept = 2,60%`) chờ dữ liệu người ký Pilot.
+  - **(c) Thiết bị Galaxy S23 vật lý:** **chưa đo** (không có S23 cắm `adb` tại thời điểm Gate 3; cần chạy lại Gradle + kiểm thử thực địa sau chỉnh sửa 543-landmark ở Kotlin khi có thiết bị).

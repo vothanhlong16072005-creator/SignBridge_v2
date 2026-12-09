@@ -4,7 +4,8 @@
 
 1. Practice phân loại một lượt ký ASL cô lập. Thử hoyso48 ISLR và một baseline có thể tái hiện, dùng checkpoint đã có nếu xác minh nguồn/quyền và chất lượng. Lưu baseline để phát hiện hồi quy.
 2. Reverse dictionary thử ST-GCN ASL Citizen. Kết quả là danh sách gợi ý do học viên so sánh với video. Dataset có điều khoản nghiên cứu và hạn chế phân phối. Xác minh riêng quyền dùng code, checkpoint, video và dịch vụ công khai trước khi chọn kho media. [Dataset license](https://www.microsoft.com/en-us/research/project/asl-citizen/dataset-license/) · [Checkpoint](https://github.com/microsoft/ASL-citizen-code/releases/tag/checkpoints_v1)
-3. Fingerspelling dùng model chuỗi ký tự riêng, đo character error rate với tên mới. Studio gloss-to-sentence cần kiểm thử giữ nghĩa của phủ định, chủ thể, thời gian. Dịch hội thoại tự nhiên cần tập câu và người biết ASL đánh giá.
+3. Fingerspelling dùng model chuỗi ký tự riêng, đo character error rate với tên mới. Phiên bản Wave 4 (`asl-fs-en-v1`, `task: "spelling"`) dùng logits 27 lớp `<blank>, A..Z` (`blank_token_index: 0`, `decoder: "ctc_greedy"`), gộp lớp kề trùng rồi bỏ blank, chuẩn hóa chữ hoa A–Z, tính CER = tổng khoảng cách chỉnh sửa / tổng số ký tự trên tên mới và người ký giữ riêng (tính lượt thiếu tín hiệu là chuỗi rỗng, kiểm riêng J/Z có chuyển động và chữ lặp). Studio gloss-to-sentence cần kiểm thử giữ nghĩa của phủ định, chủ thể, thời gian. Dịch hội thoại tự nhiên cần tập câu và người biết ASL đánh giá.
+- Tra ngược chuẩn `holistic-543`: tối đa 300 frame × 543 bộ ba xyz hữu hạn (pose 0–32, face 33–500, tay trái 501–521, tay phải 522–542), tọa độ chưa mirror và điền 0 cho điểm thiếu.
 
 ## Manifest và kiểm thử tương đương
 

@@ -3,7 +3,8 @@ import test from "node:test";
 import {
   attemptSchema, consentScopeMatches, mergeProgress, permissionForRole,
   canonicalAttempt, replayAttempts, mediaSchema, consentSchema,
-  consentIsActive, roleSchema, progressSchema, savedSignSchema
+  consentIsActive, roleSchema, progressSchema, savedSignSchema,
+  signalingEventSchema, subtitleEventSchema
 } from "../dist/index.js";
 
 const sign = "94c97545-abba-4b36-bf1a-f46811e9c1c1";
@@ -110,4 +111,20 @@ test("retains distinct media kind, variant and saved-sign identity", () => {
   assert.ok(savedSignSchema.safeParse({sign_id:sign,saved_at:"2026-12-05T00:00:00Z"}).success);
   assert.ok(mediaSchema.safeParse({kind:"video",variant_label:"default",is_primary:true,object_key:"signs/water.mp4",source:"pilot",rights_scope:"internal"}).success);
   assert.equal(mediaSchema.safeParse({kind:"audio"}).success,false);
+});
+
+test("validates Wave 4 Live Room signaling and monotonic sequence_id subtitle events", () => {
+  const room = "9c9b2aa8-3a33-4779-8da1-42ff618a0e77";
+  const event = "c134a010-72b9-4134-88fd-000000000001";
+  assert.ok(signalingEventSchema.safeParse({
+    room_id: room, event_id: event, kind: "offer", negotiation_id: "neg-1", payload: { sdp: "v=0" },
+  }).success);
+  assert.ok(subtitleEventSchema.safeParse({
+    type: "subtitle", room_id: room, stream_id: event, sender_id: sign,
+    sequence_id: 1, source: "sign_recognition", text: "WATER", is_final: true, created_at: "2026-12-09T00:00:00Z",
+  }).success);
+  assert.equal(subtitleEventSchema.safeParse({
+    type: "subtitle", room_id: room, stream_id: event, sender_id: sign,
+    sequence_id: 0, source: "stt", text: "bad", is_final: false, created_at: "2026-12-09T00:00:00Z",
+  }).success, false);
 });

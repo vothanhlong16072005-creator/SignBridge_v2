@@ -30,7 +30,6 @@ import {
   formatRecordingTimer,
   stopMediaStreamTracks,
 } from "@/components/practice/state-machine";
-import { PILOT_MANIFEST } from "@/lib/inference/golden-runner";
 
 type SignDetail = z.infer<typeof contracts.signDetail>;
 type ConsentRecord = z.infer<typeof contracts.consent>;
@@ -71,7 +70,9 @@ export interface ReverseSearchPanelProps {
   captureLandmarksProvider?: () => LandmarkSequence;
 }
 
-const DEFAULT_REVERSE_SCHEMA_VERSION = "holistic-543-v1";
+const DEFAULT_REVERSE_MODEL_VERSION = contracts.REVERSE_SEARCH_MODEL_VERSION;
+const DEFAULT_REVERSE_SCHEMA_VERSION = contracts.REVERSE_SEARCH_SCHEMA_VERSION;
+const HOLISTIC_LANDMARK_COUNT = contracts.REVERSE_SEARCH_LANDMARKS_PER_FRAME;
 
 function isConsentActive(record: ConsentRecord | undefined): boolean {
   if (!record?.granted) return false;
@@ -85,13 +86,16 @@ export function buildDefaultReverseLandmarks(): LandmarkSequence {
     readonly (readonly [number, readonly [number, number, number]])[]
   >;
   const frames: LandmarkSequence = sparseFrames.slice(0, 300).map((sparse) => {
-    const pointMap = new Map<number, [number, number, number]>();
-    for (const [idx, coords] of sparse) {
-      pointMap.set(idx, [coords[0], coords[1], coords[2]]);
-    }
-    return PILOT_MANIFEST.landmark_indices.map(
-      (idx) => pointMap.get(idx) ?? [0, 0, 0],
+    const dense: [number, number, number][] = Array.from(
+      { length: HOLISTIC_LANDMARK_COUNT },
+      () => [0, 0, 0],
     );
+    for (const [idx, coords] of sparse) {
+      if (idx >= 0 && idx < HOLISTIC_LANDMARK_COUNT) {
+        dense[idx] = [coords[0], coords[1], coords[2]];
+      }
+    }
+    return dense;
   });
 
   while (frames.length < 2 && frames.length > 0) {
@@ -386,7 +390,7 @@ export function ReverseSearchPanel({
         : buildDefaultReverseLandmarks();
 
       const res = await client.reverseSearch({
-        model_version: PILOT_MANIFEST.version,
+        model_version: DEFAULT_REVERSE_MODEL_VERSION,
         schema_version: DEFAULT_REVERSE_SCHEMA_VERSION,
         landmarks: landmarks.slice(0, 300),
       });

@@ -212,7 +212,6 @@ export function createOfflineVisionController(): VisionCameraController {
           runtime: activeRuntime,
         };
       }
-      const manifest: ModelManifest = modelManifestSchema.parse(pilotManifest);
       const sparseFrames = pilotGolden.frames as unknown as ReadonlyArray<
         readonly (readonly [number, readonly [number, number, number]])[]
       >;
@@ -220,8 +219,7 @@ export function createOfflineVisionController(): VisionCameraController {
         .slice(0, 300)
         .map((sparse) => {
           const dense = expandSparseFrame(sparse);
-          return manifest.landmark_indices.map((idx) => {
-            const pt = dense[idx];
+          return dense.map((pt): [number, number, number] => {
             if (!pt) return [0, 0, 0];
             return [mirrored ? 1 - pt[0] : pt[0], pt[1], pt[2]];
           });

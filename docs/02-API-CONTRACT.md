@@ -9,7 +9,7 @@ Base path /api/v1. JSON UTF-8, UUID cho ID, UTC ISO 8601 cho thời gian. Nội 
 | GET /lessons/{id} | revision tùy chọn | danh sách bước theo thứ tự, sign_id, media và model tối thiểu |
 | GET /me/reviews | cursor | từ đến hạn theo skill receptive hoặc expressive |
 | POST /me/attempts | attempt_id, sign_id, lesson_id và lesson_revision nullable, skill, outcome, occurred_at, assisted, model_version nếu có | 201 khi tạo, 200 khi gửi lại cùng payload, 409 khi cùng ID nhưng nội dung khác |
-| POST /reverse-search | model_version, schema_version, landmarks của một lượt | candidates gồm sign_id và score, request_id, hoặc trạng thái insufficient_signal |
+| POST /reverse-search | model_version (`asl-practice-popsign-1`), schema_version (`holistic-543`), landmarks (≤300 frame × 543 bộ ba xyz) | candidates tối đa 5 mục (sign_id, score), request_id, hoặc trạng thái insufficient_signal |
 | GET /packs/{id}/manifest | revision tùy chọn | danh sách asset, kích thước, SHA-256, header `Content-Digest` và model manifest (kèm `manifests_by_runtime` tùy chọn theo `onnx`/`litert`; URI gốc phân giải theo origin API, tên tệp bundle phân giải theo manifest runtime) |
 | GET /me | Bearer ID token | id, display_name, role, permissions suy từ role, settings (locale) |
 | GET /lessons | cursor | lesson_id, title, revision, pack_id và next_cursor |
@@ -30,6 +30,10 @@ Base path /api/v1. JSON UTF-8, UUID cho ID, UTC ISO 8601 cho thời gian. Nội 
 | POST /staff/media/{id}/revoke | lý do | 200 revoked_at, revoke_reason, loại asset khỏi phân phối tiếp theo |
 | POST /reverse-search/{request_id}/feedback | selected_sign_id hoặc null cho “không phù hợp” | 201 lần đầu, 200 nếu gửi lại cùng lựa chọn |
 | POST /studio/compose | tokens (1–64 gloss), locale (`vi`/`en`), preserve_negation tùy chọn | request_id, status (`ok`/`fallback`), sentence nullable, tokens, fallback_reason |
+| POST /rooms | Bearer ID token | 201 `{ room_id, invite_code, host_id, status, created_at, expires_at }` (Wave 4, TTL 30 phút) |
+| POST /rooms/{id}/join | invite_code tùy chọn | 200 `{ room_id, role, participants, signaling_url, signaling_ticket, expires_at }` (tối đa 2 người) |
+| POST /rooms/{id}/ice-servers | thành viên đang hoạt động | 200 `{ ice_servers, ttl_seconds, expires_at }`, `Cache-Control: no-store` (TURN credential ngắn hạn 5 phút) |
+| POST /rooms/{id}/end | thành viên phòng | 200 `{ room_id, status: "ended", ended_at }` (độc lập trạng thái DataChannel) |
 | POST /staff/signs/{id}/publish | expected_revision | revision mới, 409 nếu có sửa đồng thời |
 
 Ví dụ request ghi nhận luyện tập:
@@ -46,6 +50,7 @@ Lỗi chung: `{"error":{"code":"INVALID_LANDMARK_SHAPE","message":"Dữ liệu l
 - Attempt trong bài yêu cầu cặp (lesson_id, lesson_revision) tồn tại và sign_id thuộc revision. Luyện từ từ điển gửi cả hai bằng null. Cặp thiếu một giá trị trả 422. Kiểm ràng buộc trước khi tính XP.
 - Progress dùng vị trí bước tiếp theo, đánh số từ 0. Khi hoàn tất gửi current_position bằng số bước và status completed. Lần mở đầu khóa revision đang học, kể cả revision của pack đã tải. Cho đọc revision đã khóa qua GET /lessons/{id}?revision=… khi quyền nội dung còn hiệu lực. Trong cùng revision, upsert nguyên tử lấy vị trí xa nhất và giữ completed khi replay. Hai thiết bị bắt đầu khác revision nhận 409 kèm trạng thái server để client tải đúng bài. Sắp xếp danh sách theo updated_at và lesson_id để phân trang ổn định.
 - Consent có ba purpose camera, reverse_landmarks, training_contribution. Camera dùng scope_key là installation_id, hai mục còn lại dùng account. Quyền camera của hệ điều hành/trình duyệt vẫn được kiểm ở mỗi lần capture. GET trả mặc định chưa cấp khi thiếu bản ghi. Retry cùng lựa chọn đang hiệu lực giữ nguyên timestamp. Thu hồi luôn được phép, hết hạn hoặc đổi điều khoản thì cần cấp lại trước khi xử lý.
-- Tra ngược kiểm reverse_landmarks đang hiệu lực. Feedback là hành động gửi đánh giá tự nguyện riêng trên UI, kiểm chủ request và chỉ chấp nhận nhãn đã trả hoặc null. Request hết hạn trả 410 nếu còn dấu hết hạn, hoặc 404 sau khi xóa. Gửi lại lựa chọn khác cho cùng request trả 409. Feedback không cấp quyền huấn luyện.
+- Tra ngược kiểm reverse_landmarks đang hiệu lực. Ngân sách mặc định 16 MiB, 12 lượt/phút/tài khoản, sai `model_version` hoặc `schema_version` trả 422 `UNSUPPORTED_MODEL`. Feedback là hành động gửi đánh giá tự nguyện riêng trên UI, kiểm chủ request và chỉ chấp nhận nhãn đã trả hoặc null. Request hết hạn trả 410 nếu còn dấu hết hạn, hoặc 404 sau khi xóa. Gửi lại lựa chọn khác cho cùng request trả 409. Feedback không cấp quyền huấn luyện.
 - Studio (`POST /studio/compose`) giữ credential LLM ở backend, đặt timeout cứng khi gọi mô hình ngôn ngữ và trả HTTP 200 kèm `status: "fallback"` và `tokens` gốc khi quá thời gian hoặc thiếu cấu hình để client luôn cho sửa token thủ công mà không mất chuỗi ký hiệu của người dùng.
+- Live Room Wave 4: WebSocket đổi `signaling_ticket` một lần theo phòng/tài khoản; message `{room_id, event_id, kind, negotiation_id?, payload?}` (`offer | answer | ice_candidate | leave | stream_reset`) chống trùng bằng `event_id` và bỏ SDP/ICE cũ bằng `negotiation_id`. Phụ đề qua WebRTC DataChannel dùng `{type: "subtitle", room_id, stream_id, sender_id, sequence_id, source, text, is_final, created_at}` với `sequence_id` tăng dần từ 1 theo từng `stream_id`, không đưa vé, mã mời, SDP, ICE, TURN credential hoặc nội dung phụ đề vào log/DB.
 - Vai trò learner dùng chức năng cá nhân. editor tạo/sửa nháp và media; reviewer duyệt/xuất bản/thu hồi; admin có cả hai nhóm quyền. Mọi lần publish phải do người khác người sửa nháp cuối thực hiện, kể cả admin. Thay đổi asset đã công khai tạo nháp để duyệt lại. Chỉ trả poster_url từ poster chính đã duyệt còn quyền, có thể null. variants nhóm asset theo variant_label.

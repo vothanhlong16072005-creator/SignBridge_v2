@@ -46,3 +46,22 @@ test("manifest preserves optional tensor_signature, training_data and deployment
   assert.equal(parsed.training_data?.kind, "synthetic");
   assert.equal(parsed.tensor_signature?.inputs[0].name, "landmarks");
 });
+
+test("manifest supports Wave 4 task=spelling with 27-class CTC alphabet", () => {
+  const alphabet = ["<blank>", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")];
+  const parsed = modelManifestSchema.parse({
+    ...manifest,
+    version: "asl-fs-en-v1",
+    task: "spelling",
+    kind: "trained",
+    runtime: "litert",
+    output_classes: 27,
+    alphabet,
+    decoder: "ctc_greedy",
+    blank_token_index: 0,
+  });
+  assert.equal(parsed.task, "spelling");
+  assert.equal(parsed.alphabet?.length, 27);
+  assert.equal(parsed.decoder, "ctc_greedy");
+  assert.equal(parsed.blank_token_index, 0);
+});

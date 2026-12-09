@@ -111,8 +111,8 @@ export async function executeReverseSearch(params: {
 
   try {
     const res = await params.client.reverseSearch({
-      model_version: params.modelVersion ?? "wave0-pilot",
-      schema_version: params.schemaVersion ?? "holistic-543-v1",
+      model_version: params.modelVersion ?? contracts.REVERSE_SEARCH_MODEL_VERSION,
+      schema_version: params.schemaVersion ?? contracts.REVERSE_SEARCH_SCHEMA_VERSION,
       landmarks: params.landmarks.slice(0, 300),
     });
 

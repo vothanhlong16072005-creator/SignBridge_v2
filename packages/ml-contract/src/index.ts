@@ -42,6 +42,9 @@ export const modelManifestSchema = z.object({
     samples_per_label: z.int().positive().optional(),
   }).optional(),
   deployment_scope: z.enum(["runtime_parity_only", "learner_practice"]).optional(),
+  alphabet: z.array(z.string().min(1)).min(1).optional(),
+  decoder: z.enum(["ctc_greedy", "argmax"]).optional(),
+  blank_token_index: z.int().nonnegative().optional(),
 }).refine(value => value.landmark_indices.length === value.input_shape[1] &&
   new Set(value.landmark_indices).size === value.landmark_indices.length &&
   (value.kind === "fixture" ? value.runtime === "synthetic" && value.benchmarked_devices.length === 0 : value.runtime !== "synthetic"),

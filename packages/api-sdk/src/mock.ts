@@ -4,7 +4,7 @@ import {
   mergeProgress, progressSchema, replayAttempts, type Attempt, type Progress,
 } from "@signbridge/shared-domain";
 import { MOCK_BASE_URL, MOCK_MODEL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
-import { feedback as feedbackSchema, id, searchInput, studioComposeInput } from "./contracts.js";
+import { feedback as feedbackSchema, id, roomJoinInput, searchInput, studioComposeInput } from "./contracts.js";
 export { MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
 
 const lesson = { lesson_id: PILOT_LESSON_ID, title: "ASL Pilot", revision: 1, pack_id: PILOT_PACK_ID };
@@ -44,9 +44,25 @@ interface MockAccount {
   }>;
 }
 
+interface MockRoom {
+  room_id: string;
+  invite_code: string;
+  host_token: string;
+  host_id: string;
+  status: "waiting" | "active" | "ended";
+  created_at: string;
+  expires_at: string;
+  participants: Array<{ token: string; user_id: string; role: "host" | "guest"; joined_at: string }>;
+}
+
 export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
   const base = baseUrl.replace(/\/$/, "");
   const accounts = new Map<string, MockAccount>();
+  const rooms = new Map<string, MockRoom>();
+  function accountId(request: Request): string {
+    const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1] ?? "demo";
+    return token === "learner-B" ? "2d51725d-915a-4b1f-9449-28151a680b02" : "1d51725d-915a-4b1f-9449-28151a680b01";
+  }
   function account(request: Request): MockAccount | undefined {
     const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1];
     if (!token) return undefined;
@@ -264,6 +280,83 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
         fallback_reason: null,
         model_version: "mock-studio-v1",
       });
+    }),
+    http.post(base + "/rooms", ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1] ?? "";
+      const userId = accountId(request);
+      const room_id = globalThis.crypto.randomUUID();
+      const now = new Date();
+      const expires = new Date(now.getTime() + 30 * 60_000).toISOString();
+      const created_at = now.toISOString();
+      const room: MockRoom = {
+        room_id,
+        invite_code: room_id.slice(0, 8).toUpperCase(),
+        host_token: token,
+        host_id: userId,
+        status: "waiting",
+        created_at,
+        expires_at: expires,
+        participants: [{ token, user_id: userId, role: "host", joined_at: created_at }],
+      };
+      rooms.set(room_id, room);
+      return HttpResponse.json({
+        room_id, invite_code: room.invite_code, host_id: userId, status: room.status, created_at, expires_at: expires,
+      }, { status: 201 });
+    }),
+    http.post(base + "/rooms/:id/join", async ({ request, params }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const room = typeof params.id === "string" ? rooms.get(params.id) : undefined;
+      if (!room) return notFound();
+      if (room.status === "ended") return error(410, "ROOM_ENDED", "The room has ended");
+      const input = roomJoinInput.safeParse(await request.json().catch(() => ({})));
+      if (!input.success) return error(422, "INVALID_REQUEST", "Invalid join payload");
+      const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1] ?? "";
+      const userId = accountId(request);
+      let member = room.participants.find(p => p.token === token);
+      if (!member) {
+        if (room.participants.length >= 2) return error(409, "ROOM_FULL", "Room already has two participants");
+        if (input.data.invite_code && input.data.invite_code !== room.invite_code) {
+          return error(403, "INVALID_INVITE", "Invalid room invite code");
+        }
+        member = { token, user_id: userId, role: "guest", joined_at: new Date().toISOString() };
+        room.participants.push(member);
+        room.status = "active";
+      }
+      return HttpResponse.json({
+        room_id: room.room_id,
+        role: member.role,
+        participants: room.participants.map(({ user_id, role, joined_at }) => ({ user_id, role, joined_at })),
+        signaling_url: base.replace(/^http/, "ws") + "/rooms/" + room.room_id + "/ws",
+        signaling_ticket: globalThis.crypto.randomUUID(),
+        expires_at: room.expires_at,
+      });
+    }),
+    http.post(base + "/rooms/:id/ice-servers", ({ request, params }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const room = typeof params.id === "string" ? rooms.get(params.id) : undefined;
+      if (!room) return notFound();
+      if (room.status === "ended") return error(410, "ROOM_ENDED", "The room has ended");
+      const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1] ?? "";
+      if (!room.participants.some(p => p.token === token)) return notFound();
+      return HttpResponse.json({
+        ice_servers: [{ urls: ["stun:stun.l.google.com:19302"] }],
+        ttl_seconds: 300,
+        expires_at: new Date(Date.now() + 300_000).toISOString(),
+      });
+    }),
+    http.post(base + "/rooms/:id/end", ({ request, params }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const room = typeof params.id === "string" ? rooms.get(params.id) : undefined;
+      if (!room) return notFound();
+      const token = request.headers.get("Authorization")?.match(/^Bearer (.+)$/)?.[1] ?? "";
+      if (!room.participants.some(p => p.token === token)) return notFound();
+      room.status = "ended";
+      return HttpResponse.json({ room_id: room.room_id, status: "ended", ended_at: new Date().toISOString() });
     }),
   ];
 }

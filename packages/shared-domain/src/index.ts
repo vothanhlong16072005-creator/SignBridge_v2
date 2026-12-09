@@ -105,3 +105,31 @@ export function replayAttempts(attempts: readonly Attempt[]): { xp: number; revi
   }
   return { xp, reviews: [...reviews.values()] };
 }
+
+export const roomStatusSchema = z.enum(["waiting", "active", "ended"]);
+export const roomRoleSchema = z.enum(["host", "guest"]);
+export const subtitleSourceSchema = z.enum(["stt", "sign_recognition", "manual_correction"]);
+export const signalingEventSchema = z.strictObject({
+  room_id: id,
+  event_id: id,
+  kind: z.enum(["offer", "answer", "ice_candidate", "leave", "stream_reset"]),
+  negotiation_id: z.string().min(1).optional(),
+  payload: z.record(z.string(), z.unknown()).optional(),
+});
+export const subtitleEventSchema = z.strictObject({
+  type: z.literal("subtitle"),
+  room_id: id,
+  stream_id: id,
+  sender_id: id,
+  sequence_id: z.int().positive(),
+  source: subtitleSourceSchema,
+  text: z.string().max(1000),
+  is_final: z.boolean(),
+  created_at: timestamp,
+});
+
+export type RoomStatus = z.infer<typeof roomStatusSchema>;
+export type RoomRole = z.infer<typeof roomRoleSchema>;
+export type SubtitleSource = z.infer<typeof subtitleSourceSchema>;
+export type SignalingEvent = z.infer<typeof signalingEventSchema>;
+export type SubtitleEvent = z.infer<typeof subtitleEventSchema>;

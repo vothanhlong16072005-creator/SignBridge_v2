@@ -139,14 +139,13 @@ class SignBridgeVisionModule : Module() {
       val frames = capturedFrames.toList()
       capturedFrames.clear()
 
-      val selectedIndices = preprocessor?.landmarkIndices ?: IntArray(42) { idx -> 501 + idx }
       val maxFrames = kotlin.math.min(frames.size, 300)
       val extractedFrames = ArrayList<List<List<Double>>>(maxFrames)
 
       for (f in 0 until maxFrames) {
         val dense = frames[f]
-        val points = ArrayList<List<Double>>(selectedIndices.size)
-        for (idx in selectedIndices) {
+        val points = ArrayList<List<Double>>(LandmarkPreprocessor.HOLISTIC_LANDMARKS)
+        for (idx in 0 until LandmarkPreprocessor.HOLISTIC_LANDMARKS) {
           val base = idx * 3
           if (base + 2 >= dense.size) {
             points.add(listOf(0.0, 0.0, 0.0))

@@ -19,6 +19,7 @@ PostgreSQL là nguồn chính cho học tập và nội dung. Media ở object s
 | pack_lessons | pack_id, pack_revision, lesson_id, lesson_revision, FK tới hai revision tương ứng; một pack chính cho mỗi revision bài |
 | reverse_requests | id PK, user_id FK, model_version, candidate_sign_ids, expires_at |
 | reverse_feedback | request_id PK/FK, selected_sign_id nullable FK signs, submitted_at; xóa theo request |
+| rooms / room_members *(dự kiến Wave 4)* | room_id PK, host_id FK users, invite_code_hash, status (`waiting`/`active`/`ended`), expires_at (TTL 30 phút); room_members PK(room_id,user_id), role (`host`/`guest`), joined_at (tối đa 2 thành viên, không lưu SDP/ICE/phụ đề) |
 | review_state | user_id, sign_id, skill, ease, interval_days, repetitions, due_at, PK(user_id,sign_id,skill) |
 | xp_events | user_id, attempt_id, delta, reason, UNIQUE(user_id,attempt_id,reason) |
 

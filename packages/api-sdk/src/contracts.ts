@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { roleSchema, skillSchema, consentPurposeSchema, outcomeSchema } from "@signbridge/shared-domain";
+import { roleSchema, roomRoleSchema, roomStatusSchema, skillSchema, consentPurposeSchema, outcomeSchema } from "@signbridge/shared-domain";
+
+export const REVERSE_SEARCH_MODEL_VERSION = "asl-practice-popsign-1";
+export const REVERSE_SEARCH_SCHEMA_VERSION = "holistic-543";
+export const REVERSE_SEARCH_LANDMARKS_PER_FRAME = 543;
 
 export const id = z.uuid();
 export const revision = z.int().positive();
@@ -79,6 +83,45 @@ export const studioComposeResult = z.object({
   tokens: z.array(z.string()),
   fallback_reason: z.string().nullable().optional(),
   model_version: z.string().nullable().optional(),
+});
+export const roomSummary = z.object({
+  room_id: id,
+  invite_code: z.string().min(1),
+  host_id: id,
+  status: roomStatusSchema,
+  created_at: z.iso.datetime(),
+  expires_at: z.iso.datetime(),
+});
+export const roomParticipant = z.object({
+  user_id: id,
+  role: roomRoleSchema,
+  joined_at: z.iso.datetime(),
+});
+export const roomJoinInput = z.object({
+  invite_code: z.string().min(1).optional(),
+});
+export const roomJoinResult = z.object({
+  room_id: id,
+  role: roomRoleSchema,
+  participants: z.array(roomParticipant),
+  signaling_url: z.string().min(1),
+  signaling_ticket: z.string().min(1),
+  expires_at: z.iso.datetime(),
+});
+export const iceServer = z.object({
+  urls: z.array(z.string().min(1)).min(1),
+  username: z.string().optional(),
+  credential: z.string().optional(),
+});
+export const roomIceServers = z.object({
+  ice_servers: z.array(iceServer),
+  ttl_seconds: z.int().positive(),
+  expires_at: z.iso.datetime(),
+});
+export const roomEndResult = z.object({
+  room_id: id,
+  status: z.literal("ended"),
+  ended_at: z.iso.datetime(),
 });
 export const versionResult = z.object({ id, revision });
 export const errorEnvelope = z.object({
