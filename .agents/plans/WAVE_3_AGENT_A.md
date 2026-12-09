@@ -29,7 +29,7 @@
 
 ---
 
-### [ ] Task A3.2: `apps/ai-service/` — Khởi tạo FastAPI Inference Service (`/internal/reverse-search` & `/internal/studio/compose`)
+### [x] Task A3.2: `apps/ai-service/` — Khởi tạo FastAPI Inference Service (`/internal/reverse-search` & `/internal/studio/compose`)
 - **Phạm vi file:** `apps/ai-service/**`
 - **Yêu cầu thực hiện:**
   1. Khởi tạo ứng dụng FastAPI (Python 3.11) trong `apps/ai-service/` kèm `requirements.txt`, `pytest.ini`, `.env.example` (không chứa secret thật) và healthcheck `/healthz`.
