@@ -9,16 +9,19 @@ import { AccountScreen } from "@/screens/AccountScreen";
 import { DictionaryScreen } from "@/screens/DictionaryScreen";
 import { LearnScreen } from "@/screens/LearnScreen";
 import { LessonScreen } from "@/screens/LessonScreen";
+import { ReverseSearchModal } from "@/screens/ReverseSearchModal";
 import { SignDetailScreen } from "@/screens/SignDetailScreen";
+import { StudioScreen } from "@/screens/StudioScreen";
 import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
 
 type SignDetail = z.infer<typeof contracts.signDetail>;
-type TabKey = "learn" | "dictionary" | "account";
+type TabKey = "learn" | "dictionary" | "studio" | "account";
 
 type RouteState =
   | { kind: "tab"; tab: TabKey }
   | { kind: "lesson"; lessonId: string | null; standaloneSign: SignDetail | null }
-  | { kind: "sign_detail"; signId: string };
+  | { kind: "sign_detail"; signId: string }
+  | { kind: "reverse_search" };
 
 function MobileNavigator() {
   const [route, setRoute] = useState<RouteState>({ kind: "tab", tab: "learn" });
@@ -28,7 +31,7 @@ function MobileNavigator() {
   const activeTab: TabKey =
     route.kind === "tab"
       ? route.tab
-      : route.kind === "sign_detail"
+      : route.kind === "sign_detail" || route.kind === "reverse_search"
         ? "dictionary"
         : "learn";
 
@@ -51,7 +54,12 @@ function MobileNavigator() {
             onChangeQuery={setDictQuery}
             onChangeTopic={setDictTopic}
             onSelectSign={(signId) => setRoute({ kind: "sign_detail", signId })}
+            onOpenReverseSearch={() => setRoute({ kind: "reverse_search" })}
           />
+        ) : null}
+
+        {route.kind === "tab" && route.tab === "studio" ? (
+          <StudioScreen />
         ) : null}
 
         {route.kind === "tab" && route.tab === "account" ? (
@@ -66,6 +74,15 @@ function MobileNavigator() {
             }
             onPracticeSign={(sign) =>
               setRoute({ kind: "lesson", lessonId: null, standaloneSign: sign })
+            }
+          />
+        ) : null}
+
+        {route.kind === "reverse_search" ? (
+          <ReverseSearchModal
+            onClose={() => setRoute({ kind: "tab", tab: "dictionary" })}
+            onSelectSignDetail={(signId) =>
+              setRoute({ kind: "sign_detail", signId })
             }
           />
         ) : null}
@@ -85,6 +102,7 @@ function MobileNavigator() {
             [
               { key: "learn", label: "Học" },
               { key: "dictionary", label: "Từ điển" },
+              { key: "studio", label: "Studio" },
               { key: "account", label: "Cá nhân" },
             ] as const
           ).map((item) => {

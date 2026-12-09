@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Search, X } from "lucide-react";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import {
+  ReverseSearchPanel,
+  type LandmarkSequence,
+} from "@/components/dictionary/ReverseSearchPanel";
 
 type SignSummary = z.infer<typeof contracts.signSummary>;
 
@@ -22,7 +26,16 @@ type DictionaryState =
   | { status: "ready"; items: SignSummary[] }
   | { status: "error"; message: string };
 
-export function DictionaryExplorer() {
+export interface ReverseSearchTestProps {
+  requestStream?: () => Promise<MediaStream>;
+  captureLandmarksProvider?: () => LandmarkSequence;
+}
+
+export function DictionaryExplorer({
+  reverseSearchTestProps,
+}: {
+  reverseSearchTestProps?: ReverseSearchTestProps;
+} = {}) {
   const { client } = useApi();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -33,6 +46,8 @@ export function DictionaryExplorer() {
   const [queryInput, setQueryInput] = useState(urlQuery);
   const [topic, setTopic] = useState(urlTopic);
   const [state, setState] = useState<DictionaryState>({ status: "loading" });
+  const [reverseOpen, setReverseOpen] = useState(false);
+  const reverseTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setQueryInput(urlQuery);
@@ -97,18 +112,49 @@ export function DictionaryExplorer() {
     [queryInput, topic],
   );
 
+  const handleCloseReverse = useCallback(() => {
+    setReverseOpen(false);
+    queueMicrotask(() => {
+      reverseTriggerRef.current?.focus();
+    });
+  }, []);
+
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">Tra cứu ký hiệu</p>
-        <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
-          Từ điển ngôn ngữ ký hiệu
-        </h1>
-        <p className="text-base leading-6 text-ink-muted">
-          Tìm bằng tiếng Việt có dấu, không dấu hoặc tiếng Anh. Chọn mục để xem
-          video chậm và luyện tập.
-        </p>
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-primary">Tra cứu ký hiệu</p>
+          <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
+            Từ điển ngôn ngữ ký hiệu
+          </h1>
+          <p className="text-base leading-6 text-ink-muted">
+            Tìm bằng tiếng Việt có dấu, không dấu hoặc tiếng Anh. Chọn mục để xem
+            video chậm và luyện tập.
+          </p>
+        </div>
+
+        <button
+          ref={reverseTriggerRef}
+          type="button"
+          aria-expanded={reverseOpen}
+          onClick={() =>
+            reverseOpen ? handleCloseReverse() : setReverseOpen(true)
+          }
+          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
+        >
+          <Camera className="h-4 w-4" aria-hidden="true" />
+          <span>Tra ngược bằng camera</span>
+        </button>
       </header>
+
+      <ReverseSearchPanel
+        isOpen={reverseOpen}
+        onClose={handleCloseReverse}
+        requestStream={reverseSearchTestProps?.requestStream}
+        captureLandmarksProvider={
+          reverseSearchTestProps?.captureLandmarksProvider
+        }
+      />
 
       {/* Search & Topic Filters */}
       <section

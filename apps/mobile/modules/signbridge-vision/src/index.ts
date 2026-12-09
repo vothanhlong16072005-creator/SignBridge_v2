@@ -14,6 +14,12 @@ export interface VisionPredictionResult {
   framesCaptured: number;
 }
 
+export interface ExtractedLandmarksResult {
+  frames: [number, number, number][][];
+  framesCaptured: number;
+  previewFps: number;
+}
+
 export interface GoldenFixtureParityResult {
   name: string;
   top1Match: boolean;
@@ -33,6 +39,7 @@ export interface SignBridgeVisionNativeModule {
   stopSession(): Promise<void>;
   startCapture(): Promise<void>;
   stopAndPredict(mirrored: boolean): Promise<VisionPredictionResult>;
+  stopAndExtractLandmarks(mirrored: boolean): Promise<ExtractedLandmarksResult>;
   evaluateGoldenFixtures(
     manifestJson: string,
     goldenJson: string,

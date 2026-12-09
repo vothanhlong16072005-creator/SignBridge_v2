@@ -134,6 +134,42 @@ class SignBridgeVisionModule : Module() {
       )
     }
 
+    AsyncFunction("stopAndExtractLandmarks") { mirrored: Boolean ->
+      isCapturing.set(false)
+      val frames = capturedFrames.toList()
+      capturedFrames.clear()
+
+      val selectedIndices = preprocessor?.landmarkIndices ?: IntArray(42) { idx -> 501 + idx }
+      val maxFrames = kotlin.math.min(frames.size, 300)
+      val extractedFrames = ArrayList<List<List<Double>>>(maxFrames)
+
+      for (f in 0 until maxFrames) {
+        val dense = frames[f]
+        val points = ArrayList<List<Double>>(selectedIndices.size)
+        for (idx in selectedIndices) {
+          val base = idx * 3
+          if (base + 2 >= dense.size) {
+            points.add(listOf(0.0, 0.0, 0.0))
+            continue
+          }
+          val rawX = dense[base]
+          val rawY = dense[base + 1]
+          val rawZ = dense[base + 2]
+          val x = if (rawX.isNaN() || !rawX.isFinite()) 0.0 else if (mirrored) 1.0 - rawX.toDouble() else rawX.toDouble()
+          val y = if (rawY.isNaN() || !rawY.isFinite()) 0.0 else rawY.toDouble()
+          val z = if (rawZ.isNaN() || !rawZ.isFinite()) 0.0 else rawZ.toDouble()
+          points.add(listOf(x, y, z))
+        }
+        extractedFrames.add(points)
+      }
+
+      mapOf(
+        "frames" to extractedFrames,
+        "framesCaptured" to frames.size,
+        "previewFps" to (CameraPreviewView.activeInstance?.latestPreviewFps ?: 0.0)
+      )
+    }
+
     AsyncFunction("evaluateGoldenFixtures") { manifestJson: String, goldenJson: String, modelPath: String, labelsPath: String ->
       val prep = LandmarkPreprocessor.fromManifestJson(manifestJson)
       val golden = JSONObject(File(goldenJson.removePrefix("file://")).readText(Charsets.UTF_8))

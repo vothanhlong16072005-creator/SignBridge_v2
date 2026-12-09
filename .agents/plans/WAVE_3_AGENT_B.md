@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task B3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task B3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-b/wave-3` tại worktree `../signbridge-agent-b-w3`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_B.md`, `.agents/WAVE_BOARD.md`, `docs/01-FEATURES.md`, `docs/02-API-CONTRACT.md`, `docs/04-DESIGN-LINKS.md`, `docs/06-STYLE-GUIDE.md` và `docs/99-PROGRESS-LOG.md` (mục Gate 2).
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task B3.1: `apps/web` — Tra ngược Ký hiệu trong `/dictionary` (Consent, Top-5 & Feedback)
+### [x] Task B3.1: `apps/web` — Tra ngược Ký hiệu trong `/dictionary` (Consent, Top-5 & Feedback)
 - **Phạm vi file:** `apps/web/src/app/(shell)/dictionary/**`, `apps/web/src/components/dictionary/**`, `apps/web/src/test/**`
 - **Yêu cầu thực hiện:**
   1. Bổ sung luồng **Tra ngược bằng camera** vào `/dictionary`:
@@ -34,7 +34,7 @@
 
 ---
 
-### [ ] Task B3.2: `apps/web` — Trang Studio (`/studio`) cho Ký hiệu → Câu & Văn bản → Video
+### [x] Task B3.2: `apps/web` — Trang Studio (`/studio`) cho Ký hiệu → Câu & Văn bản → Video
 - **Phạm vi file:** `apps/web/src/app/(shell)/studio/**`, `apps/web/src/components/studio/**`, `apps/web/src/components/layout/AppShell.tsx`, `apps/web/src/test/**`
 - **Yêu cầu thực hiện:**
   1. Thêm mục điều hướng `Studio` (`/studio`) vào `AppShell` theo `docs/04-DESIGN-LINKS.md`.
@@ -53,7 +53,7 @@
 
 ---
 
-### [ ] Task B3.3: `apps/mobile` — Tra ngược Ký hiệu trên Android (Tab Từ điển)
+### [x] Task B3.3: `apps/mobile` — Tra ngược Ký hiệu trên Android (Tab Từ điển)
 - **Phạm vi file:** `apps/mobile/src/screens/DictionaryScreen.tsx`, `apps/mobile/src/screens/ReverseSearchModal.tsx` (hoặc screen mới), `apps/mobile/src/app/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Tích hợp luồng **Tra ngược bằng camera** vào tab Từ điển trên Android:
@@ -69,7 +69,7 @@
 
 ---
 
-### [ ] Task B3.4: `apps/mobile` — Màn Studio trên Android (Camera trên, Dải Token dưới)
+### [x] Task B3.4: `apps/mobile` — Màn Studio trên Android (Camera trên, Dải Token dưới)
 - **Phạm vi file:** `apps/mobile/src/screens/StudioScreen.tsx`, `apps/mobile/src/app/**`, `apps/mobile/src/inference/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Thêm tab/màn **Studio** vào `AppRoot` theo `docs/04-DESIGN-LINKS.md` (camera trên, dải token dưới trên điện thoại):
@@ -85,7 +85,7 @@
 
 ---
 
-### [ ] Task B3.5: Kiểm thử thực địa Galaxy S23 & Báo cáo Số đo
+### [x] Task B3.5: Kiểm thử thực địa Galaxy S23 & Báo cáo Số đo
 - **Phạm vi file:** `apps/mobile/S23_FIELD_VERIFICATION.md`, `.agents/plans/WAVE_3_AGENT_B.md`
 - **Yêu cầu thực hiện:**
   1. Nếu có Galaxy S23 thật kết nối `adb`: chạy đầy đủ bài test offline Gate 2 (chế độ máy bay, latency p95 ≤ 500 ms, FPS ≥ 15 trong 10 phút, nhiệt, pin, sync đúng 1 lượt lên Web) và thử Tra ngược + Studio khi có mạng; ghi toàn bộ số đo thật vào `apps/mobile/S23_FIELD_VERIFICATION.md`.
@@ -94,7 +94,7 @@
 
 ---
 
-### [ ] Task B3.6: Kiểm thử Trợ năng, Responsive & Edge Cases trên Web + Mobile
+### [x] Task B3.6: Kiểm thử Trợ năng, Responsive & Edge Cases trên Web + Mobile
 - **Phạm vi file:** `apps/web/src/test/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Kiểm tra responsive trên 3 kích thước `360px`, `768px`, `1280px` cho `/dictionary` (tra ngược) và `/studio`.
@@ -106,7 +106,7 @@
 
 ---
 
-### [ ] Task B3.7: Kiểm thử tổng thể cuối Wave 3 (Agent B)
+### [x] Task B3.7: Kiểm thử tổng thể cuối Wave 3 (Agent B)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/web typecheck`, `pnpm --filter ./apps/web test`, `pnpm --filter ./apps/web build`, `pnpm --filter ./apps/mobile typecheck`, `pnpm --filter ./apps/mobile test`, `pnpm --filter ./apps/mobile build`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/web/**`, `apps/mobile/**` và `.agents/plans/WAVE_3_AGENT_B.md`.

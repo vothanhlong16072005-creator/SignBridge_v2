@@ -20,12 +20,14 @@ export function DictionaryScreen({
   onChangeQuery,
   onChangeTopic,
   onSelectSign,
+  onOpenReverseSearch,
 }: {
   query: string;
   topic: string;
   onChangeQuery: (value: string) => void;
   onChangeTopic: (value: string) => void;
   onSelectSign: (signId: string) => void;
+  onOpenReverseSearch: () => void;
 }) {
   const { activeUid, client, repo, isOnline } = useMobile();
   const [signs, setSigns] = useState<SignSummary[]>([]);
@@ -83,6 +85,19 @@ export function DictionaryScreen({
     >
       <Text style={styles.kicker}>Từ điển ASL · Việt</Text>
       <Text style={styles.pageTitle}>Tra cứu ký hiệu</Text>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Tra ngược ký hiệu bằng camera"
+        onPress={onOpenReverseSearch}
+        style={styles.reverseBtn}
+      >
+        <Text style={styles.reverseBtnText}>
+          {isOnline
+            ? "Tra ngược bằng camera"
+            : "Tra ngược bằng camera (cần mạng)"}
+        </Text>
+      </Pressable>
 
       <TextInput
         accessibilityLabel="Tìm ký hiệu theo tiếng Việt có hoặc không dấu, tiếng Anh"
@@ -251,5 +266,14 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   outlineBtnText: { ...TYPOGRAPHY.label, color: COLORS.ink },
+  reverseBtn: {
+    minHeight: TOUCH_TARGET.minHeight,
+    borderRadius: RADII.input,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.base,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  reverseBtnText: { ...TYPOGRAPHY.label, color: COLORS.primaryForeground },
 });
 

@@ -1,0 +1,310 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Play, Video } from "lucide-react";
+import type { z } from "zod";
+import { contracts } from "@signbridge/api-sdk";
+import { useApi } from "@/components/providers/ApiProvider";
+import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import {
+  matchTextToCatalog,
+  type TextToSignItem,
+} from "@/components/studio/text-to-sign";
+
+type SignSummary = z.infer<typeof contracts.signSummary>;
+type SignDetail = z.infer<typeof contracts.signDetail>;
+
+export function TextToSignPanel() {
+  const { client } = useApi();
+  const [catalog, setCatalog] = useState<SignSummary[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+
+  const [inputText, setInputText] = useState("");
+  const [sequence, setSequence] = useState<TextToSignItem[]>([]);
+  const [activeMatchIndex, setActiveMatchIndex] = useState(0);
+  const [signDetailsById, setSignDetailsById] = useState<
+    Record<string, SignDetail>
+  >({});
+  const [autoSequencePlay, setAutoSequencePlay] = useState(false);
+
+  const loadCatalog = useCallback(async () => {
+    setLoadingCatalog(true);
+    setCatalogError(null);
+    try {
+      const res = await client.signs({ limit: 50 });
+      setCatalog(res.items);
+    } catch {
+      setCatalogError("Không thể tải catalog ký hiệu công khai.");
+    } finally {
+      setLoadingCatalog(false);
+    }
+  }, [client]);
+
+  useEffect(() => {
+    void loadCatalog();
+  }, [loadCatalog]);
+
+  const matchedItems = useMemo(
+    () => sequence.filter((item) => !item.missing && item.matchedSign !== null),
+    [sequence],
+  );
+  const missingItems = useMemo(
+    () => sequence.filter((item) => item.missing),
+    [sequence],
+  );
+
+  const currentMatch = matchedItems[activeMatchIndex] ?? null;
+  const currentSignId = currentMatch?.matchedSign?.id ?? null;
+
+  useEffect(() => {
+    if (!currentSignId || signDetailsById[currentSignId]) return;
+    let active = true;
+    void client
+      .sign(currentSignId)
+      .then((detail) => {
+        if (active) {
+          setSignDetailsById((prev) => ({ ...prev, [detail.id]: detail }));
+        }
+      })
+      .catch(() => {
+        // Fallback to summary metadata if detail fetch fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, currentSignId, signDetailsById]);
+
+  useEffect(() => {
+    if (!autoSequencePlay || matchedItems.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveMatchIndex((prev) => {
+        if (prev + 1 >= matchedItems.length) {
+          setAutoSequencePlay(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [autoSequencePlay, matchedItems.length]);
+
+  const handleGenerateSequence = (e: FormEvent) => {
+    e.preventDefault();
+    const matched = matchTextToCatalog(inputText, catalog);
+    setSequence(matched);
+    setActiveMatchIndex(0);
+    setAutoSequencePlay(false);
+  };
+
+  const currentDetail = currentSignId ? signDetailsById[currentSignId] : null;
+  const primaryVideo = currentDetail?.media.find(
+    (m) => m.kind === "video" && m.is_primary && !m.revoked_at,
+  );
+
+  return (
+    <div className="space-y-6">
+      <section
+        aria-label="Nhập văn bản để chuyển sang video ký hiệu"
+        className="rounded-panel border border-border bg-surface p-5 shadow-sm"
+      >
+        <form onSubmit={handleGenerateSequence} className="space-y-4">
+          <div>
+            <label
+              htmlFor="text-to-sign-input"
+              className="block text-sm font-semibold text-ink"
+            >
+              Nhập câu tiếng Việt hoặc gloss tiếng Anh
+            </label>
+            <p className="mt-1 text-xs text-ink-muted">
+              Ví dụ: <code>uống nước</code>, <code>water milk</code> hoặc{" "}
+              <code>tôi uống nước với táo</code>. Hệ thống chỉ phát ký hiệu có
+              trong catalog công khai và đánh dấu rõ từ chưa có video.
+            </p>
+            <textarea
+              id="text-to-sign-input"
+              rows={3}
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Ví dụ: uống nước không tên_riêng"
+              className="mt-2 w-full rounded-input border border-border-strong bg-canvas px-3 py-2 text-base text-ink placeholder:text-ink-muted/70"
+            />
+          </div>
+
+          {catalogError ? (
+            <div
+              role="alert"
+              className="rounded-input border border-error/30 bg-error-bg px-4 py-3 text-sm font-medium text-error"
+            >
+              {catalogError}
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={loadingCatalog || !inputText.trim()}
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+            >
+              <Video className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {loadingCatalog ? "Đang tải catalog…" : "Tạo chuỗi video"}
+              </span>
+            </button>
+
+            {matchedItems.length > 1 ? (
+              <button
+                type="button"
+                aria-pressed={autoSequencePlay}
+                onClick={() => {
+                  setActiveMatchIndex(0);
+                  setAutoSequencePlay((prev) => !prev);
+                }}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-canvas"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {autoSequencePlay ? "Dừng phát nối tiếp" : "Phát nối tiếp"}
+                </span>
+              </button>
+            ) : null}
+          </div>
+        </form>
+      </section>
+
+      {sequence.length > 0 ? (
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-5">
+            <section
+              aria-label="Danh sách từ trong chuỗi Văn bản sang Video"
+              className="rounded-panel border border-border bg-surface p-5 shadow-sm"
+            >
+              <h2 className="text-lg font-semibold text-ink">
+                Chuỗi từ đã phân tích ({sequence.length})
+              </h2>
+
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {sequence.map((item) => {
+                  if (item.missing || !item.matchedSign) {
+                    return (
+                      <li
+                        key={item.id}
+                        className="inline-flex items-center gap-1.5 rounded-input border border-warning/40 bg-warning-bg px-3 py-2 text-xs font-semibold text-warning"
+                      >
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {item.rawToken} — Chưa có video trong catalog
+                        </span>
+                      </li>
+                    );
+                  }
+                  const matchIdx = matchedItems.findIndex(
+                    (m) => m.id === item.id,
+                  );
+                  const isActive = matchIdx === activeMatchIndex;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          setAutoSequencePlay(false);
+                          setActiveMatchIndex(matchIdx);
+                        }}
+                        className={`inline-flex min-h-[44px] items-center gap-2 rounded-input border px-3 py-2 text-sm font-semibold transition-colors duration-state ${
+                          isActive
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border-strong bg-canvas text-ink hover:bg-surface"
+                        }`}
+                      >
+                        <span>{item.matchedSign.gloss.toUpperCase()}</span>
+                        <span className="text-xs opacity-85">
+                          ({item.matchedSign.meaning_vi})
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {missingItems.length > 0 ? (
+                <div
+                  role="status"
+                  className="mt-4 rounded-input border border-warning/30 bg-warning-bg p-3 text-sm text-warning"
+                >
+                  Có {missingItems.length} từ chưa có video trong catalog công
+                  khai:{" "}
+                  <strong>
+                    {missingItems.map((m) => m.rawToken).join(", ")}
+                  </strong>
+                  .
+                </div>
+              ) : null}
+            </section>
+          </div>
+
+          <div className="space-y-4 lg:col-span-7">
+            {currentMatch?.matchedSign ? (
+              <div className="space-y-4 rounded-panel border border-border bg-surface p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                      Ký hiệu {activeMatchIndex + 1} / {matchedItems.length}
+                    </p>
+                    <h3 className="text-xl font-semibold text-ink">
+                      {currentMatch.matchedSign.gloss.toUpperCase()} —{" "}
+                      {currentMatch.matchedSign.meaning_vi}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={activeMatchIndex <= 0}
+                      onClick={() => {
+                        setAutoSequencePlay(false);
+                        setActiveMatchIndex((prev) => Math.max(0, prev - 1));
+                      }}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-input border border-border-strong bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      <span>Ký hiệu trước</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={activeMatchIndex >= matchedItems.length - 1}
+                      onClick={() => {
+                        setAutoSequencePlay(false);
+                        setActiveMatchIndex((prev) =>
+                          Math.min(matchedItems.length - 1, prev + 1),
+                        );
+                      }}
+                      className="inline-flex min-h-[44px] items-center gap-1 rounded-input border border-border-strong bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-canvas disabled:opacity-50"
+                    >
+                      <span>Ký hiệu tiếp</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                <SignVideoPlayer
+                  title={currentMatch.matchedSign.meaning_vi}
+                  gloss={currentMatch.matchedSign.gloss}
+                  meaningVi={currentMatch.matchedSign.meaning_vi}
+                  videoUrl={primaryVideo ? primaryVideo.object_key : null}
+                  posterUrl={currentMatch.matchedSign.poster_url}
+                />
+              </div>
+            ) : (
+              <div className="rounded-panel border border-warning/30 bg-warning-bg p-6 text-sm text-ink">
+                Không có từ nào trong câu khớp với video hiện có trong catalog
+                công khai.
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
