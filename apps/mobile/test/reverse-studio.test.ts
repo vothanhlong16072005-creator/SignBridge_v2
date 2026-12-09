@@ -18,6 +18,19 @@ import {
   grantReverseLandmarksConsent,
   submitReverseFeedbackOnce,
 } from "@/inference/reverse-search-service";
+import {
+  composeStudioSentence,
+  matchTextToSignSequence,
+} from "@/inference/studio-service";
+import {
+  clearAllTokens,
+  editToken,
+  INITIAL_TOKEN_STABILIZER_STATE,
+  insertToken,
+  observePauseOrNoHands,
+  observePrediction,
+  removeToken,
+} from "@/inference/token-stabilizer";
 import { createMobileApiClient } from "@/lib/api/client";
 
 const server = setupServer(...createMockHandlers(MOCK_BASE_URL));
@@ -267,5 +280,178 @@ describe("Task B3.3: Android consent-gated reverse sign search & feedback", () =
     listener!("background");
     expect(stopSpy).toHaveBeenCalledTimes(2);
     unbind();
+  });
+});
+
+describe("Task B3.4: Android Studio token stabilizer, LLM fallback, and Text-to-Sign", () => {
+  it("runs provisional -> pause commit -> release window repeat -> manual edit/delete", () => {
+    const cfg = { pauseThresholdMs: 900, releaseWindowMs: 700, maxTokens: 64 };
+    let state = INITIAL_TOKEN_STABILIZER_STATE;
+
+    state = observePrediction(
+      state,
+      { gloss: "water", confidence: 0.9, timestampMs: 1000 },
+      cfg,
+    );
+    expect(state.provisional?.gloss).toBe("WATER");
+
+    // Pause < 900ms stays provisional
+    state = observePauseOrNoHands(state, 1500, cfg);
+    expect(state.committed).toHaveLength(0);
+
+    // Pause >= 900ms commits WATER
+    state = observePauseOrNoHands(state, 1950, cfg);
+    expect(state.committed.map((t) => t.gloss)).toEqual(["WATER"]);
+
+    // Immediate duplicate suppressed before release window
+    state = observePrediction(
+      state,
+      { gloss: "water", confidence: 0.88, timestampMs: 2100 },
+      cfg,
+    );
+    expect(state.provisional).toBeNull();
+
+    // Release window allows repeat
+    state = observePauseOrNoHands(state, 2200, cfg);
+    state = observePauseOrNoHands(state, 3000, cfg);
+    expect(state.releaseReadyForRepeat).toBe(true);
+
+    state = observePrediction(
+      state,
+      { gloss: "water", confidence: 0.92, timestampMs: 3100 },
+      cfg,
+    );
+    state = observePauseOrNoHands(state, 4100, cfg);
+    expect(state.committed.map((t) => t.gloss)).toEqual(["WATER", "WATER"]);
+
+    // Manual insert, edit, remove, clear
+    state = insertToken(state, "not", 1, cfg);
+    expect(state.committed.map((t) => t.gloss)).toEqual([
+      "WATER",
+      "NOT",
+      "WATER",
+    ]);
+
+    const secondId = state.committed[1]!.id;
+    state = editToken(state, secondId, "drink");
+    expect(state.committed.map((t) => t.gloss)).toEqual([
+      "WATER",
+      "DRINK",
+      "WATER",
+    ]);
+
+    state = removeToken(state, secondId);
+    expect(state.committed.map((t) => t.gloss)).toEqual(["WATER", "WATER"]);
+
+    state = clearAllTokens(state);
+    expect(state.committed).toHaveLength(0);
+  });
+
+  it("handles POST /studio/compose ok (negation/question/proper noun), backend fallback, offline fallback, and network error preserving tokens", async () => {
+    const client = makeClient("mobile-studio-user");
+    const tokens = ["MINH", "NOT", "DRINK", "WATER"];
+
+    // 1. Offline fallback keeps tokens intact
+    const offline = await composeStudioSentence({
+      client,
+      isOnline: false,
+      tokens,
+      locale: "vi",
+      preserveNegation: true,
+    });
+    expect(offline).toEqual({
+      status: "fallback",
+      requestId: null,
+      sentence: null,
+      tokens,
+      fallbackReason: "offline",
+    });
+
+    // 2. Online ok
+    server.use(
+      http.post(`${MOCK_BASE_URL}/studio/compose`, () =>
+        HttpResponse.json({
+          request_id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+          status: "ok",
+          sentence: "Minh không uống nước phải không?",
+          tokens,
+          fallback_reason: null,
+          model_version: "studio-llm-v1",
+        }),
+      ),
+    );
+    const okRes = await composeStudioSentence({
+      client,
+      isOnline: true,
+      tokens,
+      locale: "vi",
+      preserveNegation: true,
+    });
+    expect(okRes.status).toBe("ok");
+    expect(okRes.sentence).toBe("Minh không uống nước phải không?");
+
+    // 3. Backend fallback preserves tokens
+    server.use(
+      http.post(`${MOCK_BASE_URL}/studio/compose`, () =>
+        HttpResponse.json({
+          request_id: "11111111-2222-4333-8444-555555555555",
+          status: "fallback",
+          sentence: null,
+          tokens,
+          fallback_reason: "timeout",
+          model_version: null,
+        }),
+      ),
+    );
+    const backendFallback = await composeStudioSentence({
+      client,
+      isOnline: true,
+      tokens,
+      locale: "vi",
+      preserveNegation: true,
+    });
+    expect(backendFallback.status).toBe("fallback");
+    expect(backendFallback.tokens).toEqual(tokens);
+
+    // 4. Network error preserves tokens
+    server.use(
+      http.post(`${MOCK_BASE_URL}/studio/compose`, () => HttpResponse.error()),
+    );
+    const netErr = await composeStudioSentence({
+      client,
+      isOnline: true,
+      tokens,
+      locale: "vi",
+      preserveNegation: true,
+    });
+    expect(netErr.status).toBe("fallback");
+    expect(netErr.tokens).toEqual(tokens);
+    expect(netErr.fallbackReason).toBe("network_or_timeout");
+  });
+
+  it("matches Vietnamese (with/without diacritics) + English glosses and marks missing words in Text-to-Sign", () => {
+    const seq = matchTextToSignSequence(
+      "uong nước ten_rieng",
+      pilotSigns.map((s) => ({
+        id: s.id,
+        gloss: s.gloss,
+        meaning_vi: s.meaning_vi,
+        topic: s.topic,
+        poster_url: s.poster_url,
+        practice_available: s.practice_available,
+      })),
+    );
+
+    expect(
+      seq.map((item) => ({
+        raw: item.rawToken,
+        gloss: item.matchedSign?.gloss ?? null,
+        missing: item.missing,
+      })),
+    ).toEqual([
+      { raw: "uong", gloss: "drink", missing: false },
+      { raw: "nước", gloss: "water", missing: false },
+      { raw: "ten_rieng", gloss: null, missing: true },
+    ]);
   });
 });

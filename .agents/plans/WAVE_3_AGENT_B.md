@@ -69,7 +69,7 @@
 
 ---
 
-### [ ] Task B3.4: `apps/mobile` — Màn Studio trên Android (Camera trên, Dải Token dưới)
+### [x] Task B3.4: `apps/mobile` — Màn Studio trên Android (Camera trên, Dải Token dưới)
 - **Phạm vi file:** `apps/mobile/src/screens/StudioScreen.tsx`, `apps/mobile/src/app/**`, `apps/mobile/src/inference/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Thêm tab/màn **Studio** vào `AppRoot` theo `docs/04-DESIGN-LINKS.md` (camera trên, dải token dưới trên điện thoại):

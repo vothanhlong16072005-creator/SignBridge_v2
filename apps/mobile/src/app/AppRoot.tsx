@@ -11,10 +11,11 @@ import { LearnScreen } from "@/screens/LearnScreen";
 import { LessonScreen } from "@/screens/LessonScreen";
 import { ReverseSearchModal } from "@/screens/ReverseSearchModal";
 import { SignDetailScreen } from "@/screens/SignDetailScreen";
+import { StudioScreen } from "@/screens/StudioScreen";
 import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
 
 type SignDetail = z.infer<typeof contracts.signDetail>;
-type TabKey = "learn" | "dictionary" | "account";
+type TabKey = "learn" | "dictionary" | "studio" | "account";
 
 type RouteState =
   | { kind: "tab"; tab: TabKey }
@@ -57,6 +58,10 @@ function MobileNavigator() {
           />
         ) : null}
 
+        {route.kind === "tab" && route.tab === "studio" ? (
+          <StudioScreen />
+        ) : null}
+
         {route.kind === "tab" && route.tab === "account" ? (
           <AccountScreen />
         ) : null}
@@ -97,6 +102,7 @@ function MobileNavigator() {
             [
               { key: "learn", label: "Học" },
               { key: "dictionary", label: "Từ điển" },
+              { key: "studio", label: "Studio" },
               { key: "account", label: "Cá nhân" },
             ] as const
           ).map((item) => {
