@@ -34,7 +34,7 @@
 
 ---
 
-### [ ] Task B3.2: `apps/web` — Trang Studio (`/studio`) cho Ký hiệu → Câu & Văn bản → Video
+### [x] Task B3.2: `apps/web` — Trang Studio (`/studio`) cho Ký hiệu → Câu & Văn bản → Video
 - **Phạm vi file:** `apps/web/src/app/(shell)/studio/**`, `apps/web/src/components/studio/**`, `apps/web/src/components/layout/AppShell.tsx`, `apps/web/src/test/**`
 - **Yêu cầu thực hiện:**
   1. Thêm mục điều hướng `Studio` (`/studio`) vào `AppShell` theo `docs/04-DESIGN-LINKS.md`.
