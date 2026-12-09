@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task B3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task B3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-b/wave-3` tại worktree `../signbridge-agent-b-w3`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_B.md`, `.agents/WAVE_BOARD.md`, `docs/01-FEATURES.md`, `docs/02-API-CONTRACT.md`, `docs/04-DESIGN-LINKS.md`, `docs/06-STYLE-GUIDE.md` và `docs/99-PROGRESS-LOG.md` (mục Gate 2).
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task B3.1: `apps/web` — Tra ngược Ký hiệu trong `/dictionary` (Consent, Top-5 & Feedback)
+### [x] Task B3.1: `apps/web` — Tra ngược Ký hiệu trong `/dictionary` (Consent, Top-5 & Feedback)
 - **Phạm vi file:** `apps/web/src/app/(shell)/dictionary/**`, `apps/web/src/components/dictionary/**`, `apps/web/src/test/**`
 - **Yêu cầu thực hiện:**
   1. Bổ sung luồng **Tra ngược bằng camera** vào `/dictionary`:
