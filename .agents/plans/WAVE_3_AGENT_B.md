@@ -53,7 +53,7 @@
 
 ---
 
-### [ ] Task B3.3: `apps/mobile` — Tra ngược Ký hiệu trên Android (Tab Từ điển)
+### [x] Task B3.3: `apps/mobile` — Tra ngược Ký hiệu trên Android (Tab Từ điển)
 - **Phạm vi file:** `apps/mobile/src/screens/DictionaryScreen.tsx`, `apps/mobile/src/screens/ReverseSearchModal.tsx` (hoặc screen mới), `apps/mobile/src/app/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Tích hợp luồng **Tra ngược bằng camera** vào tab Từ điển trên Android:

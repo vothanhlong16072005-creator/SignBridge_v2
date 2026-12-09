@@ -39,6 +39,14 @@ export interface VisionCameraController {
     targetGloss: string;
     captureStartMs: number;
   }) => Promise<VisionPredictionResult & { runtime: "litert" | "fixture-fallback" }>;
+  stopAndExtractLandmarks: (params: {
+    mirrored: boolean;
+  }) => Promise<{
+    landmarks: [number, number, number][][];
+    framesCaptured: number;
+    previewFps: number;
+    runtime: "litert" | "fixture-fallback";
+  }>;
   evaluateGoldenParity: (params: {
     manifestJson: string;
     goldenJsonPath: string;
@@ -190,6 +198,41 @@ export function createOfflineVisionController(): VisionCameraController {
       const fallback = runPilotFixtureInference(mirrored);
       return {
         ...fallback,
+        runtime: "fixture-fallback",
+      };
+    },
+
+    stopAndExtractLandmarks: async ({ mirrored }) => {
+      if (SignBridgeVisionNative) {
+        const res = await SignBridgeVisionNative.stopAndExtractLandmarks(mirrored);
+        return {
+          landmarks: res.frames,
+          framesCaptured: res.framesCaptured,
+          previewFps: res.previewFps,
+          runtime: activeRuntime,
+        };
+      }
+      const manifest: ModelManifest = modelManifestSchema.parse(pilotManifest);
+      const sparseFrames = pilotGolden.frames as unknown as ReadonlyArray<
+        readonly (readonly [number, readonly [number, number, number]])[]
+      >;
+      const landmarks: [number, number, number][][] = sparseFrames
+        .slice(0, 300)
+        .map((sparse) => {
+          const dense = expandSparseFrame(sparse);
+          return manifest.landmark_indices.map((idx) => {
+            const pt = dense[idx];
+            if (!pt) return [0, 0, 0];
+            return [mirrored ? 1 - pt[0] : pt[0], pt[1], pt[2]];
+          });
+        });
+      while (landmarks.length < 2 && landmarks.length > 0) {
+        landmarks.push(landmarks[0]!);
+      }
+      return {
+        landmarks,
+        framesCaptured: landmarks.length,
+        previewFps: 30,
         runtime: "fixture-fallback",
       };
     },
