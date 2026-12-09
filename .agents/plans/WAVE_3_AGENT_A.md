@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task A3.1: `ml-studio/` — Đánh giá ST-GCN ASL Citizen & Chuẩn bị Pipeline Tinh chỉnh Practice
+### [x] Task A3.1: `ml-studio/` — Đánh giá ST-GCN ASL Citizen & Chuẩn bị Pipeline Tinh chỉnh Practice
 - **Phạm vi file:** `ml-studio/**`
 - **Yêu cầu thực hiện:**
   1. Xác minh nguồn, giấy phép sử dụng (license) của mã nguồn, checkpoint và dataset ST-GCN ASL Citizen theo `docs/07-AI-EVALUATION.md`; ghi rõ phần nào chỉ dùng cho đánh giá nội bộ và phần nào đủ quyền xuất bản công khai.
