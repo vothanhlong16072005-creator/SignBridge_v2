@@ -94,7 +94,7 @@
 
 ---
 
-### [ ] Task B3.6: Kiểm thử Trợ năng, Responsive & Edge Cases trên Web + Mobile
+### [x] Task B3.6: Kiểm thử Trợ năng, Responsive & Edge Cases trên Web + Mobile
 - **Phạm vi file:** `apps/web/src/test/**`, `apps/mobile/test/**`
 - **Yêu cầu thực hiện:**
   1. Kiểm tra responsive trên 3 kích thước `360px`, `768px`, `1280px` cho `/dictionary` (tra ngược) và `/studio`.
