@@ -106,7 +106,7 @@
 
 ---
 
-### [ ] Task B3.7: Kiểm thử tổng thể cuối Wave 3 (Agent B)
+### [x] Task B3.7: Kiểm thử tổng thể cuối Wave 3 (Agent B)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/web typecheck`, `pnpm --filter ./apps/web test`, `pnpm --filter ./apps/web build`, `pnpm --filter ./apps/mobile typecheck`, `pnpm --filter ./apps/mobile test`, `pnpm --filter ./apps/mobile build`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/web/**`, `apps/mobile/**` và `.agents/plans/WAVE_3_AGENT_B.md`.
