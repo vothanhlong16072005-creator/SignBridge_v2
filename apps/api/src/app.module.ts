@@ -24,6 +24,7 @@ import { SignalingGateway } from "./rooms/signaling.gateway.js";
 import { SignsController } from "./signs/signs.controller.js";
 import { StaffModule } from "./staff/staff.module.js";
 import { StudioController } from "./studio/studio.controller.js";
+import { VideoStitcherService } from "./studio/video-stitcher.service.js";
 
 @Module({
   imports: [AuthModule, StaffModule],
@@ -50,6 +51,7 @@ import { StudioController } from "./studio/studio.controller.js";
     RoomsService,
     SignalingGateway,
     FingerspellingService,
+    VideoStitcherService,
   ],
 })
 export class AppModule {

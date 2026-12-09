@@ -21,6 +21,8 @@ const environment = z.object({
     .transform(value => value.split(",").map(item => item.trim()).filter(Boolean)),
   TURN_SHARED_SECRET: z.string().trim().default(""),
   SIGNALING_PUBLIC_BASE_URL: z.string().trim().default(""),
+  FFMPEG_BIN: z.string().trim().default(""),
+  RENDER_CACHE_ROOT: z.string().trim().default(""),
 });
 
 export function readConfig() {

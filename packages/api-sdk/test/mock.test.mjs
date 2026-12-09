@@ -75,6 +75,9 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
     const composed = await client.studioCompose({ tokens: ["NOT", "WATER"], locale: "vi", preserve_negation: true });
     assert.equal(composed.status, "ok");
     assert.ok(composed.sentence?.includes("không"));
+    const rendered = await client.renderStudioVideo({ text: "drink water", locale: "en" });
+    assert.equal(rendered.segments.length, 2);
+    assert.equal(rendered.duration_ms, 2400);
     const spelled = await client.fingerspelling({
       model_version: contracts.SPELLING_MODEL_VERSION,
       schema_version: contracts.REVERSE_SEARCH_SCHEMA_VERSION,

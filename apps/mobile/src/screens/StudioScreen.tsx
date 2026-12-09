@@ -44,6 +44,7 @@ import { SignBridgeVisionView } from "../../modules/signbridge-vision/src";
 
 type SignSummary = z.infer<typeof contracts.signSummary>;
 type SignDetail = z.infer<typeof contracts.signDetail>;
+type RenderVideoResult = z.infer<typeof contracts.renderVideoResult>;
 type StudioMode = "sign-to-sentence" | "text-to-sign";
 
 export function StudioScreen({
@@ -84,6 +85,11 @@ export function StudioScreen({
   const [activeSignDetail, setActiveSignDetail] = useState<SignDetail | null>(
     null,
   );
+  const [renderingLong, setRenderingLong] = useState(false);
+  const [renderedVideo, setRenderedVideo] = useState<RenderVideoResult | null>(
+    null,
+  );
+  const [renderNotice, setRenderNotice] = useState<string | null>(null);
 
   const vision = useMemo(() => createOfflineVisionController(), []);
 
@@ -288,6 +294,32 @@ export function StudioScreen({
     const next = matchTextToSignSequence(textInput, catalog);
     setSequence(next);
     setActiveMatchIdx(0);
+    setRenderNotice(null);
+  };
+
+  const handleRenderLongVideo = async () => {
+    if (!isOnline || !textInput.trim() || renderingLong) {
+      if (!isOnline) {
+        setRenderNotice("Ghép 1 video dài cần kết nối mạng. Bạn vẫn có thể xem chuỗi từ ngoại tuyến bên dưới.");
+      }
+      return;
+    }
+    setRenderingLong(true);
+    setRenderNotice(null);
+    try {
+      const res = await client.renderStudioVideo({
+        text: textInput.trim(),
+        locale: "vi",
+        fallback_fingerspell: true,
+        speed: 1,
+      });
+      setRenderedVideo(res);
+    } catch {
+      setRenderNotice("Chưa tạo được video ghép liền mạch. Thử xem từng ký hiệu bên dưới.");
+      handleGenerateTextToSign();
+    } finally {
+      setRenderingLong(false);
+    }
   };
 
   const currentLocalVideo = currentMatch?.matchedSign
@@ -700,13 +732,49 @@ export function StudioScreen({
               placeholderTextColor={COLORS.inkMuted}
               style={styles.input}
             />
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleGenerateTextToSign}
-              style={styles.primaryBtn}
-            >
-              <Text style={styles.primaryBtnText}>Tạo chuỗi video</Text>
-            </Pressable>
+            <View style={styles.actionRow}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleGenerateTextToSign}
+                style={styles.outlineBtn}
+              >
+                <Text style={styles.outlineBtnText}>Tạo chuỗi video</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={renderingLong}
+                onPress={() => void handleRenderLongVideo()}
+                style={styles.primaryBtn}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {renderingLong ? "Đang ghép…" : "Tạo 1 video dài"}
+                </Text>
+              </Pressable>
+            </View>
+
+            {renderNotice ? (
+              <View style={styles.warningBox}>
+                <Text style={styles.warningText}>{renderNotice}</Text>
+              </View>
+            ) : null}
+
+            {renderedVideo ? (
+              <View style={styles.sectionGap}>
+                <VideoPlayerBox
+                  gloss={renderedVideo.gloss_tokens.join(" → ")}
+                  meaningVi={`Video dài ${Math.round(renderedVideo.duration_ms / 100) / 10}s`}
+                  videoUri={resolveMobilePlaybackUrl(
+                    { url: renderedVideo.video_url, object_key: renderedVideo.video_url },
+                    apiBaseUrl,
+                  )}
+                  offlineLabel="Video ghép FFmpeg"
+                />
+                <Text style={styles.captionText}>
+                  Mốc từ: {renderedVideo.segments.map((s) => `${s.gloss}(${Math.round(s.start_ms / 100) / 10}s)`).join(" · ")}
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           {sequence.length > 0 ? (

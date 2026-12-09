@@ -4,7 +4,7 @@ import {
   mergeProgress, progressSchema, replayAttempts, type Attempt, type Progress,
 } from "@signbridge/shared-domain";
 import { MOCK_BASE_URL, MOCK_MODEL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
-import { feedback as feedbackSchema, fingerspellingInput, id, roomJoinInput, searchInput, studioComposeInput } from "./contracts.js";
+import { feedback as feedbackSchema, fingerspellingInput, id, renderVideoInput, roomJoinInput, searchInput, studioComposeInput } from "./contracts.js";
 export { MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
 
 const lesson = { lesson_id: PILOT_LESSON_ID, title: "ASL Pilot", revision: 1, pack_id: PILOT_PACK_ID };
@@ -279,6 +279,60 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
         tokens,
         fallback_reason: null,
         model_version: "mock-studio-v1",
+      });
+    }),
+    http.post(base + "/studio/render-video", async ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const input = renderVideoInput.safeParse(await request.json().catch(() => null));
+      if (!input.success) {
+        return error(422, "INVALID_STUDIO_INPUT", "Invalid text input for video render");
+      }
+      const words = input.data.text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .split(/\s+/)
+        .filter(Boolean);
+      const segments: {
+        token: string;
+        gloss: string;
+        meaning_vi: string;
+        sign_id?: string;
+        is_fingerspelled: boolean;
+        start_ms: number;
+        end_ms: number;
+      }[] = [];
+      const missing_tokens: string[] = [];
+      let cursorMs = 0;
+      for (const word of words) {
+        const match = pilotSigns.find(s => s.gloss.toLowerCase() === word || s.meaning_vi.toLowerCase() === word);
+        if (match) {
+          const endMs = cursorMs + 1200;
+          segments.push({
+            token: word,
+            gloss: match.gloss.toUpperCase(),
+            meaning_vi: match.meaning_vi,
+            sign_id: match.id,
+            is_fingerspelled: false,
+            start_ms: cursorMs,
+            end_ms: endMs,
+          });
+          cursorMs = endMs;
+        } else {
+          missing_tokens.push(word);
+        }
+      }
+      if (segments.length === 0) {
+        return error(422, "NO_RENDERABLE_SIGNS", "No words in the sentence have a video clip yet");
+      }
+      return HttpResponse.json({
+        request_id: globalThis.crypto.randomUUID(),
+        video_url: "/api/v1/studio/rendered/" + "a".repeat(64) + ".mp4",
+        duration_ms: cursorMs,
+        gloss_tokens: segments.map(s => s.gloss),
+        segments,
+        missing_tokens,
+        cache_hit: false,
       });
     }),
     http.post(base + "/rooms", ({ request }) => {

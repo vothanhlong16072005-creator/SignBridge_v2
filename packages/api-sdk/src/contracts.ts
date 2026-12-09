@@ -98,6 +98,30 @@ export const studioComposeResult = z.object({
   fallback_reason: z.string().nullable().optional(),
   model_version: z.string().nullable().optional(),
 });
+export const renderVideoInput = z.object({
+  text: z.string().trim().min(1).max(300),
+  locale: z.enum(["vi", "en"]).default("vi"),
+  fallback_fingerspell: z.boolean().optional().default(true),
+  speed: z.union([z.literal(0.5), z.literal(0.75), z.literal(1)]).optional().default(1),
+});
+export const renderVideoSegment = z.object({
+  token: z.string(),
+  gloss: z.string(),
+  meaning_vi: z.string(),
+  sign_id: id.optional(),
+  is_fingerspelled: z.boolean(),
+  start_ms: z.int().nonnegative(),
+  end_ms: z.int().nonnegative(),
+});
+export const renderVideoResult = z.object({
+  request_id: id,
+  video_url: z.string().min(1),
+  duration_ms: z.int().positive(),
+  gloss_tokens: z.array(z.string()),
+  segments: z.array(renderVideoSegment),
+  missing_tokens: z.array(z.string()),
+  cache_hit: z.boolean(),
+});
 export const roomSummary = z.object({
   room_id: id,
   invite_code: z.string().min(1),

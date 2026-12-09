@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Play, Video } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Download, Film, Loader2, Play, Video } from "lucide-react";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
@@ -14,6 +14,7 @@ import {
 
 type SignSummary = z.infer<typeof contracts.signSummary>;
 type SignDetail = z.infer<typeof contracts.signDetail>;
+type RenderVideoResult = z.infer<typeof contracts.renderVideoResult>;
 
 export function TextToSignPanel() {
   const { client, apiBaseUrl } = useApi();
@@ -28,6 +29,11 @@ export function TextToSignPanel() {
     Record<string, SignDetail>
   >({});
   const [autoSequencePlay, setAutoSequencePlay] = useState(false);
+  const [renderingLongVideo, setRenderingLongVideo] = useState(false);
+  const [renderedVideo, setRenderedVideo] = useState<RenderVideoResult | null>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [renderSpeed, setRenderSpeed] = useState<0.5 | 0.75 | 1>(1);
+  const [renderTimeMs, setRenderTimeMs] = useState(0);
 
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
@@ -96,7 +102,47 @@ export function TextToSignPanel() {
     setSequence(matched);
     setActiveMatchIndex(0);
     setAutoSequencePlay(false);
+    setRenderError(null);
   };
+
+  const handleRenderLongVideo = async () => {
+    if (!inputText.trim() || renderingLongVideo) return;
+    setRenderingLongVideo(true);
+    setRenderError(null);
+    setRenderTimeMs(0);
+    try {
+      const result = await client.renderStudioVideo({
+        text: inputText.trim(),
+        locale: "vi",
+        fallback_fingerspell: true,
+        speed: renderSpeed,
+      });
+      setRenderedVideo(result);
+    } catch {
+      setRenderError(
+        "Chưa tạo được video ghép liền mạch trên server. Bạn vẫn có thể xem chuỗi từ từng thẻ bên dưới.",
+      );
+      setSequence(matchTextToCatalog(inputText, catalog));
+      setActiveMatchIndex(0);
+    } finally {
+      setRenderingLongVideo(false);
+    }
+  };
+
+  const activeRenderedSegment = useMemo(() => {
+    if (!renderedVideo) return null;
+    return (
+      renderedVideo.segments.find(
+        (seg) => renderTimeMs >= seg.start_ms && renderTimeMs <= seg.end_ms,
+      ) ??
+      renderedVideo.segments[0] ??
+      null
+    );
+  }, [renderTimeMs, renderedVideo]);
+
+  const stitchedPlaybackUrl = renderedVideo
+    ? resolvePlaybackUrl(renderedVideo.video_url, apiBaseUrl)
+    : null;
 
   const currentDetail = currentSignId ? signDetailsById[currentSignId] : null;
   const primaryVideo = currentDetail?.media.find(
@@ -153,6 +199,35 @@ export function TextToSignPanel() {
               </span>
             </button>
 
+            <button
+              type="button"
+              disabled={renderingLongVideo || !inputText.trim()}
+              onClick={() => void handleRenderLongVideo()}
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-input border border-primary bg-primary/10 px-5 py-2.5 text-sm font-semibold text-primary hover:bg-primary/15 disabled:opacity-60"
+            >
+              {renderingLongVideo ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Film className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {renderingLongVideo ? "Đang ghép video…" : "Tạo 1 video dài mượt"}
+              </span>
+            </button>
+
+            <select
+              aria-label="Tốc độ ghép video"
+              value={renderSpeed}
+              onChange={(e) =>
+                setRenderSpeed(Number(e.target.value) as 0.5 | 0.75 | 1)
+              }
+              className="min-h-[44px] rounded-input border border-border-strong bg-surface px-3 text-xs font-semibold text-ink"
+            >
+              <option value={1}>Tốc độ 1×</option>
+              <option value={0.75}>Tốc độ 0.75×</option>
+              <option value={0.5}>Tốc độ 0.5×</option>
+            </select>
+
             {matchedItems.length > 1 ? (
               <button
                 type="button"
@@ -172,6 +247,85 @@ export function TextToSignPanel() {
           </div>
         </form>
       </section>
+
+      {renderError ? (
+        <div
+          role="status"
+          className="rounded-panel border border-warning/40 bg-warning-bg p-4 text-sm text-warning"
+        >
+          {renderError}
+        </div>
+      ) : null}
+
+      {renderedVideo ? (
+        <section
+          aria-label="Video mẫu ghép liền mạch"
+          className="space-y-4 rounded-panel border border-border bg-surface p-5 shadow-sm"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">
+                Video câu ASL liền mạch ({Math.round(renderedVideo.duration_ms / 100) / 10}s)
+              </h2>
+              <p className="text-xs text-ink-muted">
+                Chuỗi gloss: {renderedVideo.gloss_tokens.join(" → ")}
+                {renderedVideo.cache_hit ? " · Từ cache SHA-256" : ""}
+              </p>
+            </div>
+            {stitchedPlaybackUrl ? (
+              <a
+                href={stitchedPlaybackUrl}
+                download="signbridge-sentence.mp4"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-input border border-border-strong bg-canvas px-3 py-2 text-xs font-semibold text-ink hover:bg-surface"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tải video .mp4</span>
+              </a>
+            ) : null}
+          </div>
+
+          {stitchedPlaybackUrl ? (
+            <div className="overflow-hidden rounded-video border border-border bg-camera-surround">
+              <video
+                src={stitchedPlaybackUrl}
+                controls
+                playsInline
+                aria-label="Video mẫu dài đã ghép"
+                onTimeUpdate={(e) =>
+                  setRenderTimeMs(Math.round(e.currentTarget.currentTime * 1000))
+                }
+                className="aspect-video w-full object-contain"
+              />
+            </div>
+          ) : null}
+
+          <ul className="flex flex-wrap gap-2" aria-label="Mốc từ trong video dài">
+            {renderedVideo.segments.map((seg, idx) => {
+              const isCurrent =
+                activeRenderedSegment?.start_ms === seg.start_ms &&
+                activeRenderedSegment?.gloss === seg.gloss;
+              return (
+                <li
+                  key={`${seg.gloss}-${idx}`}
+                  className={`rounded-input border px-3 py-1.5 text-xs font-semibold ${
+                    isCurrent
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-canvas text-ink"
+                  }`}
+                >
+                  {seg.gloss} ({seg.meaning_vi}) · {Math.round(seg.start_ms / 100) / 10}s
+                </li>
+              );
+            })}
+          </ul>
+
+          {renderedVideo.missing_tokens.length > 0 ? (
+            <p className="text-xs text-warning">
+              Từ chưa có clip nên được bỏ qua: {renderedVideo.missing_tokens.join(", ")}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {sequence.length > 0 ? (
         <div className="grid gap-6 lg:grid-cols-12">

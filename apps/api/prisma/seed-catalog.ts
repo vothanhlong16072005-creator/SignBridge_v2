@@ -25,9 +25,19 @@ export interface SeedCatalogOptions {
   mediaRoot?: string;
 }
 
+function findWorkspaceRoot(): string {
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  for (let i = 0; i < 8; i++) {
+    if (existsSync(path.join(dir, "pnpm-workspace.yaml"))) return dir;
+    dir = path.dirname(dir);
+  }
+  return process.cwd();
+}
+
 export async function seedCatalog(prisma: PrismaClient, options: SeedCatalogOptions = {}) {
-  const defaultVideoDir = path.resolve(process.cwd(), "../../2SignBridgeApp/assets/extracted_videos");
-  const defaultMediaRoot = path.resolve(process.cwd(), process.env.MEDIA_OBJECT_ROOT || "storage/media");
+  const workspaceRoot = findWorkspaceRoot();
+  const defaultVideoDir = path.resolve(workspaceRoot, "../2SignBridgeApp/assets/extracted_videos");
+  const defaultMediaRoot = path.resolve(workspaceRoot, "apps/api", process.env.MEDIA_OBJECT_ROOT || "storage/media");
   const videoDir = options.videoDir ?? (process.env.V1_VIDEO_DIR || defaultVideoDir);
   const mediaRoot = options.mediaRoot ?? defaultMediaRoot;
   const hasVideos = existsSync(videoDir);

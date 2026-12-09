@@ -7,7 +7,7 @@ import { CATALOG_EXTRA_SIGNS, CATALOG_LESSONS, CATALOG_REVIEWER_ID } from "../di
 import { seedCatalog } from "../dist/prisma/seed-catalog.js";
 import { integrationApp, integrationSkip } from "./helpers/integration.mjs";
 
-const v1VideoDir = path.resolve(process.cwd(), "../../2SignBridgeApp/assets/extracted_videos");
+const v1VideoDir = path.resolve(process.cwd(), "../../../2SignBridgeApp/assets/extracted_videos");
 
 test("catalog:seed imports 66 signs, 7 lessons and 51 v1 videos with Range 206 streaming and revocation",
   { skip: integrationSkip }, async t => {
