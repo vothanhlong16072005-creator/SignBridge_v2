@@ -30,17 +30,19 @@ Mở trình duyệt tại `http://localhost:3000`. (`NEXT_PUBLIC_USE_MOCK_API=tr
 
 ## 3. Chế độ 2 — Chạy Full Stack thật trên máy (PostgreSQL + `ai-service` + `api` + `web`)
 1. **Cấu hình môi trường API & Web:**
-   - Sao chép [apps/api/.env.example](../apps/api/.env.example) thành `apps/api/.env`. Điền `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, và đặt `MODEL_ARTIFACT_ROOT=D:/PROJECT/SignBridge/SignBridge-v2/ml-studio/artifacts`. Nếu test TURN cục bộ, điền thêm `TURN_URLS` và `TURN_SHARED_SECRET`.
+   - Sao chép [apps/api/.env.example](../apps/api/.env.example) thành `apps/api/.env`. Điền `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, và đặt `MODEL_ARTIFACT_ROOT=D:/PROJECT/SignBridge/SignBridge-v2/ml-studio/artifacts`. Đặt `MEDIA_OBJECT_ROOT=apps/api/storage/media` và `RENDER_CACHE_ROOT=apps/api/storage/rendered` (tùy chọn `FFMPEG_BIN`) để phục vụ 51 video học liệu WLASL và tính năng ghép 1 video dài mượt `/studio/render-video`. Nếu test TURN cục bộ, điền thêm `TURN_URLS` và `TURN_SHARED_SECRET`.
    - Sao chép [apps/web/.env.example](../apps/web/.env.example) thành `apps/web/.env.local`, đổi `NEXT_PUBLIC_USE_MOCK_API=false`, `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:3001/api/v1` và điền thông số Firebase Web SDK.
-   - *(Tùy chọn)* Đặt biến môi trường `LLM_API_KEY` cho `ai-service` nếu muốn `/studio/compose` gọi LLM thật thay vì chế độ fallback giữ nguyên token gốc.
+   - *(Tùy chọn)* Đặt biến môi trường `LLM_API_KEY` cho `ai-service` nếu muốn `/studio/compose` và Trợ lý ASL (`/assistant/chat`) gọi LLM thật thay vì chế độ fallback song ngữ an toàn.
 2. **Khởi động PostgreSQL + `ai-service` và nạp dữ liệu:**
    ```powershell
    docker compose -f infra/docker-compose.yml up -d --build
    pnpm --filter @signbridge/api db:migrate
    pnpm --filter @signbridge/api db:seed
+   pnpm --filter @signbridge/api catalog:seed
    pnpm --filter @signbridge/api build
    node apps/api/dist/src/reverse-search/register-cli.js
    ```
+   *(Để huấn luyện lại mô hình 28 lớp từ `SignDetect_50` hoặc CTC fingerspelling: chạy `ml-studio\.venv\Scripts\python.exe ml-studio\train_signdetect28.py` hoặc `ml-studio\train_fingerspelling.py --smoke` / `--dataset <dir>`).*
 3. **Chạy API và Web:**
    ```powershell
    # Terminal 1

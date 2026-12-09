@@ -43,3 +43,33 @@
    - Fingerspelling (`asl-fs-en-v1`): `real_signer_measured: false`, `deployment_scope: "runtime_parity_only"` (CER tổng hợp trên bộ golden `0,0` nhưng cần đo trên tên mới từ người ký thật tách danh tính).
 3. **Vận hành & Rollback:** xem hướng dẫn chạy toàn bộ chế độ tại [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md), quy trình khôi phục tại [ROLLBACK_RUNBOOK.md](../infra/ROLLBACK_RUNBOOK.md) và cấu hình TURN tại [turnserver.conf.example](../infra/coturn/turnserver.conf.example).
 
+---
+
+## 5. Nâng cấp hậu Wave 4 (`feat/post-wave4` — Giai đoạn 1 → 5)
+
+### 5.1 Học liệu thật, Video tổng hợp FFmpeg, Engagement & Trợ lý AI
+- **Danh mục từ vựng & 51 video thật (`catalog:seed`):** mở rộng seed sang 66 ký hiệu, 7 bài học, 7 gói offline và importer nhập 51 tệp `.mp4` từ nguồn `WLASL_v0.3` cục bộ (chi tiết kiểm toán quyền dùng và 15 tệp thiếu tại [MEDIA-PROVENANCE.md](MEDIA-PROVENANCE.md)); phục vụ streaming `HTTP 206 Partial Content` kèm kiểm tra thu hồi tại `GET /api/v1/media/:id`.
+- **Text → 1 video dài mượt FFmpeg:** `POST /api/v1/studio/render-video` & `GET /api/v1/studio/rendered/:hash.mp4` (`apps/api/src/studio/gloss-planner.ts` + `video-stitcher.service.ts`) sắp xếp ASL Gloss, nối các đoạn clip về chuẩn `720×480` `24fps` `yuv420p` bằng `xfade` / `concat`, cache theo SHA-256 và tích hợp trực tiếp trên Web `/studio` và Mobile `StudioScreen`.
+- **Trải nghiệm học tập đầy đủ:** migration `20261209010000_engagement_and_learning` bổ sung `user_saved_lessons` và `user_learning_profiles`; API + Web/Mobile hỗ trợ **Lưu bài học**, **Chế độ Flashcard** (`Space` / `←` / `→` trên `/review`), **Thống kê chuỗi ngày & XP thật** (`GET /me/analytics`), **Bảng xếp hạng thật** (`GET /leaderboard`), **Camera Quality HUD** (`packages/landmark-core/src/camera-quality.ts`), cùng trang tĩnh `/help` và `/privacy`.
+- **Lộ trình thích ứng & Trợ lý ASL RAG bảo mật:** `GET / PUT /me/learning-profile`, `GET /me/recommendations`, bài kiểm tra đầu vào 5 câu, cùng `POST /api/v1/assistant/chat` ↔ `apps/ai-service/assistant.py` (`POST /internal/assistant/chat`) truy vấn từ điển đã xuất bản trong PostgreSQL (kèm chế độ fallback song ngữ an toàn khi không cấu hình `LLM_API_KEY`).
+
+### 5.2 Mô hình Practice 28 lớp thật (`asl-practice-signdetect28-1`) & Pipeline CTC
+- Huấn luyện bởi `ml-studio/train_signdetect28.py` trên dữ liệu thật `SignDetect_50` (805 train / 175 val / 175 test, 28 lớp, chuyển đổi `[30, 258]` sang Holistic `[30, 75, 3]` khớp `@signbridge/landmark-core`).
+- **Kết quả đo trung thực trên tập test giữ riêng (175 mẫu thật + 100 mẫu nhiễu âm tính tổng hợp):**
+  - `top1_accuracy_raw`: **`0.9600`** (`96,00%`), `macro_f1`: **`0.9667`**.
+  - `false_accept` trên 100 mẫu âm tính tổng hợp ở ngưỡng `0.85`: **`96/100`** (> ngưỡng `0.05` do mô hình 28 lớp chưa có lớp âm tính/OOD lúc huấn luyện) → giữ nguyên `deployment_scope: "runtime_parity_only"` (chỉ mở khóa luyện tập chính thức sau khi bổ sung lớp âm tính & đo người ký thực tế).
+  - **Runtime Parity (4 golden cases):** Keras ↔ ONNX Runtime ↔ LiteRT khớp **`top_1_agreement = 1.0`**, **`max_abs_diff = 7.22e-09`**.
+- **Huấn luyện CTC Fingerspelling:** bổ sung `ml-studio/train_fingerspelling.py` hỗ trợ `--smoke` (27 lớp `<blank> + A..Z`, xác minh tự động) và `--dataset <dir>`.
+
+| Tệp (`ml-studio/artifacts/asl-practice-signdetect28-1`) | Kích thước (bytes) | SHA-256 |
+|---|---:|---|
+| `manifest-onnx.json` | 1.503 | `935ff2a7f6d51d705de4bcf6beb25f5646151325a2f516255eae0a0eda8f8aae` |
+| `manifest-litert.json` | 1.529 | `5b4b562a3c76dce55f5b06a4d07afd4f369273d2d29cd7947d99b0444809492b` |
+| `practice.onnx` | 957.442 | `04616d11c587a3b61684a599dbbf5d2931863552bef751c3fcfbe78a3b976dda` |
+| `practice.tflite` | 959.204 | `6decd7f29736f10a46290326a2e34612546010d085bfcb0c525889335e96f1e1` |
+| `labels.json` | 205 | `b27ed520adf1c21e14f106bffa537c2edbd5c2ecd3421496d47322a49c9fe775` |
+| `golden_fixtures.json` | 967.552 | `9c139a3672bd68150e73aea5506b2005372e655ec237dbb42fb78da0e0e21374` |
+| `benchmark.json` | 5.885 | `de59aeef449250ec217a7305143bad3c77e4de1e1784907d045cbdfa9bdbcc93` |
+| `reference-weights.npz` | 960.518 | `3e1a1eea477cf1ed76637c6a13cc78d900e736db2f36319d828e63634533a26d` |
+
+
