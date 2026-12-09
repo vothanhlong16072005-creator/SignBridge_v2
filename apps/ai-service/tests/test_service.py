@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import compose
-from fingerspelling import SPELLING_BUNDLE, SPELLING_MODEL_VERSION
 from service import app, MODEL_VERSION, SCHEMA_VERSION
+from fingerspelling import SPELLING_BUNDLE, SPELLING_MODEL_VERSION
 from reverse_runtime import BUNDLE
 
 

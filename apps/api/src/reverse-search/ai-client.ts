@@ -4,7 +4,7 @@ import { ApiError } from "../http/api-error.js";
 
 @Injectable()
 export class AiClient {
-  async post(path: "/internal/reverse-search" | "/internal/studio/compose", input: unknown): Promise<unknown> {
+  async post(path: "/internal/reverse-search" | "/internal/fingerspelling" | "/internal/studio/compose", input: unknown): Promise<unknown> {
     const config = readConfig();
     try {
       const response = await fetch(new URL(path, config.AI_SERVICE_URL), {

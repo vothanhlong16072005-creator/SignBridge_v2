@@ -4,6 +4,7 @@ import { roleSchema, roomRoleSchema, roomStatusSchema, skillSchema, consentPurpo
 export const REVERSE_SEARCH_MODEL_VERSION = "asl-practice-popsign-1";
 export const REVERSE_SEARCH_SCHEMA_VERSION = "holistic-543";
 export const REVERSE_SEARCH_LANDMARKS_PER_FRAME = 543;
+export const SPELLING_MODEL_VERSION = "asl-fs-en-v1";
 
 export const id = z.uuid();
 export const revision = z.int().positive();
@@ -70,6 +71,18 @@ export const attemptReceipt = z.object({ attempt_id: id, outcome: outcomeSchema 
 export const review = z.object({ sign_id: id, skill: skillSchema, due_at: z.iso.datetime() });
 export const searchInput = z.object({ model_version: z.string().min(1), schema_version: z.string().min(1), landmarks: z.array(z.array(z.tuple([z.number(),z.number(),z.number()]))).max(300) });
 export const searchResult = z.object({ request_id: id, status: z.enum(["matched","insufficient_signal"]), candidates: z.array(z.object({ sign_id: id, score: z.number().min(0).max(1) })).max(5) });
+export const fingerspellingInput = z.object({
+  model_version: z.string().min(1),
+  schema_version: z.string().min(1),
+  landmarks: z.array(z.array(z.tuple([z.number(), z.number(), z.number()]))).max(300),
+});
+export const fingerspellingResult = z.object({
+  request_id: id,
+  model_version: z.string().min(1),
+  status: z.enum(["matched", "insufficient_signal"]),
+  text: z.string(),
+  confidence: z.number().min(0).max(1),
+});
 export const feedback = z.object({ selected_sign_id: id.nullable() });
 export const studioComposeInput = z.object({
   tokens: z.array(z.string().trim().min(1)).min(1).max(64),

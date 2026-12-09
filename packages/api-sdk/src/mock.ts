@@ -4,7 +4,7 @@ import {
   mergeProgress, progressSchema, replayAttempts, type Attempt, type Progress,
 } from "@signbridge/shared-domain";
 import { MOCK_BASE_URL, MOCK_MODEL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
-import { feedback as feedbackSchema, id, roomJoinInput, searchInput, studioComposeInput } from "./contracts.js";
+import { feedback as feedbackSchema, fingerspellingInput, id, roomJoinInput, searchInput, studioComposeInput } from "./contracts.js";
 export { MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
 
 const lesson = { lesson_id: PILOT_LESSON_ID, title: "ASL Pilot", revision: 1, pack_id: PILOT_PACK_ID };
@@ -357,6 +357,34 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
       if (!room.participants.some(p => p.token === token)) return notFound();
       room.status = "ended";
       return HttpResponse.json({ room_id: room.room_id, status: "ended", ended_at: new Date().toISOString() });
+    }),
+    http.post(base + "/fingerspelling", async ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const consentRecord = state.consents.get("reverse_landmarks/account");
+      if (!consentRecord?.granted) {
+        return error(403, "CONSENT_REQUIRED", "Reverse landmark consent is required");
+      }
+      const input = fingerspellingInput.safeParse(await request.json().catch(() => null));
+      if (!input.success) {
+        return error(422, "INVALID_LANDMARK_SHAPE", "Invalid landmark payload");
+      }
+      if (input.data.landmarks.length < 2) {
+        return HttpResponse.json({
+          request_id: globalThis.crypto.randomUUID(),
+          model_version: input.data.model_version,
+          status: "insufficient_signal",
+          text: "",
+          confidence: 0,
+        });
+      }
+      return HttpResponse.json({
+        request_id: globalThis.crypto.randomUUID(),
+        model_version: input.data.model_version,
+        status: "matched",
+        text: "ANNA",
+        confidence: 0.94,
+      });
     }),
   ];
 }

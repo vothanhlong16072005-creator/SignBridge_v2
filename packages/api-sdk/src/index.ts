@@ -70,6 +70,7 @@ export function createClient(options: ClientOptions) {
     packManifest: (id: string, revision?: number) => request("GET","/packs/"+segment(id)+"/manifest",c.packManifest,undefined,{revision}),
     reverseSearch: (body: z.infer<typeof c.searchInput>) => request("POST","/reverse-search",c.searchResult,body),
     feedback: (id: string, selected_sign_id: string | null) => request("POST","/reverse-search/"+segment(id)+"/feedback",c.feedback,{selected_sign_id}),
+    fingerspelling: (body: z.infer<typeof c.fingerspellingInput>) => request("POST","/fingerspelling",c.fingerspellingResult,body),
     studioCompose: (body: z.infer<typeof c.studioComposeInput>) => request("POST","/studio/compose",c.studioComposeResult,body),
     createRoom: () => request("POST","/rooms",c.roomSummary),
     joinRoom: (id: string, body?: z.infer<typeof c.roomJoinInput>) => request("POST","/rooms/"+segment(id)+"/join",c.roomJoinResult,body ?? {}),

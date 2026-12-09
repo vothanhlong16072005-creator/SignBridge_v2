@@ -75,6 +75,13 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
     const composed = await client.studioCompose({ tokens: ["NOT", "WATER"], locale: "vi", preserve_negation: true });
     assert.equal(composed.status, "ok");
     assert.ok(composed.sentence?.includes("không"));
+    const spelled = await client.fingerspelling({
+      model_version: contracts.SPELLING_MODEL_VERSION,
+      schema_version: contracts.REVERSE_SEARCH_SCHEMA_VERSION,
+      landmarks: validLandmarks,
+    });
+    assert.equal(spelled.status, "matched");
+    assert.equal(spelled.text, "ANNA");
     const room = await client.createRoom();
     assert.equal(room.status, "waiting");
     const joined = await other.joinRoom(room.room_id, { invite_code: room.invite_code });
