@@ -81,7 +81,7 @@
 
 ---
 
-### [ ] Task A3.5: Purge Job định kỳ & Hạ tầng `ai-service` (`apps/api`, `infra`)
+### [x] Task A3.5: Purge Job định kỳ & Hạ tầng `ai-service` (`apps/api`, `infra`)
 - **Phạm vi file:** `apps/api/src/maintenance/**` (hoặc CLI script), `infra/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt job/CLI dọn dữ liệu hết hạn theo `docs/03-DATABASE.md`:
