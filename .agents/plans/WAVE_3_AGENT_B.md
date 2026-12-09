@@ -85,7 +85,7 @@
 
 ---
 
-### [ ] Task B3.5: Kiểm thử thực địa Galaxy S23 & Báo cáo Số đo
+### [x] Task B3.5: Kiểm thử thực địa Galaxy S23 & Báo cáo Số đo
 - **Phạm vi file:** `apps/mobile/S23_FIELD_VERIFICATION.md`, `.agents/plans/WAVE_3_AGENT_B.md`
 - **Yêu cầu thực hiện:**
   1. Nếu có Galaxy S23 thật kết nối `adb`: chạy đầy đủ bài test offline Gate 2 (chế độ máy bay, latency p95 ≤ 500 ms, FPS ≥ 15 trong 10 phút, nhiệt, pin, sync đúng 1 lượt lên Web) và thử Tra ngược + Studio khi có mạng; ghi toàn bộ số đo thật vào `apps/mobile/S23_FIELD_VERIFICATION.md`.
