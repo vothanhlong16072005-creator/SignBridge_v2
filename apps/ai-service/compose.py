@@ -34,7 +34,8 @@ async def generate(data, key, model, timeout):
 
 
 def preserves_markers(data, sentence):
-    tokens = {word.casefold() for gloss in data.tokens for word in re.findall(r"[\w?]+", gloss)}
+    tokens = {word.casefold() for gloss in data.tokens if not gloss.upper().startswith("FS:")
+              for word in re.findall(r"[\w?]+", gloss)}
     words = set(re.findall(r"\w+", sentence.casefold()))
     if tokens & {"not", "no", "never", "không", "chưa"} and not (
             words & {"no", "not", "never", "cannot", "không", "chưa", "chẳng"} or
@@ -42,9 +43,25 @@ def preserves_markers(data, sentence):
         return False
     if tokens & {"?", "who", "what", "where", "when", "why", "how", "q"} and not sentence.endswith("?"):
         return False
-    # The provider must keep an explicitly marked fingerspelled name verbatim.
-    return all(token[3:].casefold() in sentence.casefold() for token in data.tokens
-               if token.upper().startswith("FS:"))
+    remainder = sentence
+    for token in data.tokens:
+        if token.upper().startswith("FS:"):
+            matches = re.finditer(r"(?<!\w)" + re.escape(token[3:]) + r"(?!\w)", remainder, re.I)
+            name = next((m for m in matches if m.group()[:1].isupper()), None)
+            if name is None:
+                return False
+            remainder = remainder[:name.start()] + " " + remainder[name.end():]
+    normalized = " " + " ".join(re.findall(r"\w+", remainder.casefold())) + " "
+    equivalents = {
+        "tomorrow": ("tomorrow", "ngày mai", "mai"), "yesterday": ("yesterday", "hôm qua"),
+        "today": ("today", "hôm nay"), "i": ("i", "tôi", "mình", "tớ", "em", "con"),
+        "we": ("we", "chúng tôi", "chúng ta", "bọn mình", "tụi mình"),
+        "they": ("they", "họ"), "you": ("you", "bạn", "anh", "chị", "em"),
+    }
+    for marker in tokens & equivalents.keys():
+        if not any(" " + term + " " in normalized for term in equivalents[marker]):
+            return False
+    return True
 
 
 async def compose(data):

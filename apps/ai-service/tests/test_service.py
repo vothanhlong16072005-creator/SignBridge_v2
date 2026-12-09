@@ -50,6 +50,18 @@ def test_compose(client, monkeypatch):
         result = client.post("/internal/studio/compose", json={"tokens": tokens, "locale": locale}).json()
         assert (result["status"], result["sentence"], result["tokens"]) == ("ok", sentence, tokens)
     assert not compose.preserves_markers(compose.Composition(tokens=tokens), "Mai is going tomorrow?")
+    assert not compose.preserves_markers(compose.Composition(tokens=tokens), "Không đi ngày mai sao?")
+    assert not compose.preserves_markers(compose.Composition(tokens=tokens), "Is Mai not going?")
+
+
+def test_provider_dropping_subject_returns_original_tokens(client, monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "test-only")
+    async def changed_subject(*args):
+        return "They are not going tomorrow."
+    monkeypatch.setattr(compose, "generate", changed_subject)
+    tokens = ["I", "NOT", "GO", "TOMORROW"]
+    reply = client.post("/internal/studio/compose", json={"tokens": tokens, "locale": "en"}).json()
+    assert (reply["tokens"], reply["status"], reply["sentence"]) == (tokens, "fallback", None)
 
 
 def test_timeout_missing_key_and_invalid_input(client, monkeypatch):

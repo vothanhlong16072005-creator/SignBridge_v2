@@ -97,7 +97,7 @@
 
 ---
 
-### [ ] Task A3.6: Kiểm thử tổng thể cuối Wave 3 (Agent A)
+### [x] Task A3.6: Kiểm thử tổng thể cuối Wave 3 (Agent A)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/api typecheck`, `pnpm --filter ./apps/api build`, `pnpm --filter ./apps/api test` (với `TEST_DATABASE_URL`, **0 skipped**), `pytest apps/ai-service/tests`, `pytest ml-studio/tests`, và `python infra/scripts/database_gate.py gate`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/api/**`, `apps/ai-service/**`, `ml-studio/**`, `infra/**` và `.agents/plans/WAVE_3_AGENT_A.md`.
