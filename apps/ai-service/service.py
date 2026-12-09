@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from assistant import AssistantChatRequest, answer_chat
 from compose import Composition, compose
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ml-studio"))
@@ -103,3 +104,8 @@ async def fingerspelling(request: Request):
 @app.post("/internal/studio/compose")
 async def studio(data: Composition):
     return await compose(data)
+
+
+@app.post("/internal/assistant/chat")
+async def assistant_chat(data: AssistantChatRequest):
+    return await answer_chat(data)

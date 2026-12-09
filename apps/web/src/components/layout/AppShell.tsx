@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { AssistantDrawer } from "@/components/assistant/AssistantDrawer";
 import { useOptionalApi } from "@/components/providers/ApiProvider";
 
 export interface NavItem {
@@ -261,6 +262,7 @@ export function AppShell({
           })}
         </ul>
       </nav>
+      <AssistantDrawer />
     </div>
   );
 }

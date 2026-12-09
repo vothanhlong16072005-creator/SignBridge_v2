@@ -4,7 +4,10 @@ import {
   mergeProgress, progressSchema, replayAttempts, type Attempt, type Progress,
 } from "@signbridge/shared-domain";
 import { MOCK_BASE_URL, MOCK_MODEL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
-import { feedback as feedbackSchema, fingerspellingInput, id, renderVideoInput, roomJoinInput, searchInput, studioComposeInput } from "./contracts.js";
+import {
+  assistantChatInput, feedback as feedbackSchema, fingerspellingInput, id,
+  learningProfileInput, renderVideoInput, roomJoinInput, searchInput, studioComposeInput,
+} from "./contracts.js";
 export { MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
 
 const lesson = { lesson_id: PILOT_LESSON_ID, title: "ASL Pilot", revision: 1, pack_id: PILOT_PACK_ID };
@@ -35,6 +38,13 @@ interface MockAccount {
   saved: Set<string>;
   savedLessons: Set<string>;
   progress: Progress | null;
+  learningProfile: {
+    daily_goal_xp: number;
+    level: "beginner" | "intermediate" | "advanced";
+    preferred_topics: string[];
+    placement_score: number | null;
+    updated_at: string | null;
+  };
   consents: Map<string, {
     purpose: string; scope_key: string; granted: boolean; terms_version: string;
     granted_at: string | null; revoked_at: string | null; expires_at: string | null;
@@ -70,7 +80,11 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
     const existing = accounts.get(token);
     if (existing) return existing;
     const fresh: MockAccount = {
-      attempts: new Map(), saved: new Set(), savedLessons: new Set(), progress: null, consents: new Map(), reverseRequests: new Map(),
+      attempts: new Map(), saved: new Set(), savedLessons: new Set(), progress: null,
+      learningProfile: {
+        daily_goal_xp: 30, level: "beginner", preferred_topics: [], placement_score: null, updated_at: null,
+      },
+      consents: new Map(), reverseRequests: new Map(),
     };
     accounts.set(token, fresh);
     return fresh;
@@ -238,6 +252,63 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
       const entries = peers.map((p, idx) => ({ ...p, rank: idx + 1 }));
       const me = entries.find(e => e.is_me);
       return HttpResponse.json({ entries, my_rank: me?.rank ?? null, my_total_xp: myXp });
+    }),
+    http.get(base + "/me/learning-profile", ({ request }) => {
+      const state = account(request);
+      return state ? HttpResponse.json(state.learningProfile) : unauthorized();
+    }),
+    http.put(base + "/me/learning-profile", async ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const input = learningProfileInput.safeParse(await request.json().catch(() => null));
+      if (!input.success) return error(422, "INVALID_LEARNING_PROFILE", "Invalid learning profile");
+      state.learningProfile = {
+        daily_goal_xp: input.data.daily_goal_xp,
+        level: input.data.level,
+        preferred_topics: input.data.preferred_topics,
+        placement_score: input.data.placement_score ?? null,
+        updated_at: mockTime,
+      };
+      return HttpResponse.json(state.learningProfile);
+    }),
+    http.get(base + "/me/recommendations", ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const due = replayAttempts([...state.attempts.values()]).reviews.filter(r => Date.parse(r.due_at) <= Date.now()).length;
+      return HttpResponse.json({
+        level: state.learningProfile.level,
+        recommended_daily_xp: state.learningProfile.daily_goal_xp,
+        due_reviews_count: due,
+        recommendations: [{
+          ...lesson,
+          reason_vi: state.progress?.status === "in_progress"
+            ? "Bạn đang học dở bài này — nên hoàn thành bước tiếp theo."
+            : "Bài học phù hợp với trình độ " + state.learningProfile.level + " của bạn.",
+          priority: "high",
+          completed_steps: state.progress?.current_position ?? 0,
+        }],
+      });
+    }),
+    http.post(base + "/assistant/chat", async ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const input = assistantChatInput.safeParse(await request.json().catch(() => null));
+      if (!input.success) return error(422, "INVALID_CHAT_INPUT", "Invalid chat message");
+      const q = normalize(input.data.message);
+      const matches = pilotSigns.filter(s =>
+        q.includes(normalize(s.gloss)) || q.includes(normalize(s.meaning_vi)) || q.includes(normalize(s.topic)),
+      ).slice(0, 5);
+      const picked = matches.length > 0 ? matches : pilotSigns.slice(0, 2);
+      const summary = picked.map(s => `${s.gloss.toUpperCase()} (${s.meaning_vi})`).join(", ");
+      const reply = input.data.locale === "en"
+        ? `Grounded ASL tip: review ${summary} in the Dictionary for slow-motion video guidance.`
+        : `Gợi ý ASL từ từ điển: hãy xem video mẫu của ${summary}. Giữ tay trong vùng an toàn và thử tốc độ 0.5x khi luyện.`;
+      return HttpResponse.json({
+        request_id: globalThis.crypto.randomUUID(),
+        reply,
+        provider: "fallback",
+        referenced_signs: picked.map(({ id: signId, gloss, meaning_vi, topic }) => ({ id: signId, gloss, meaning_vi, topic })),
+      });
     }),
     http.get(base + "/me/consents", ({ request }) => {
       const state = account(request);

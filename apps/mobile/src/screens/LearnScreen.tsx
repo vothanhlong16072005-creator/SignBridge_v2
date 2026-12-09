@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import type { z } from "zod";
@@ -17,11 +18,48 @@ import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/token
 type Lesson = z.infer<typeof contracts.lesson>;
 type Review = z.infer<typeof contracts.review>;
 type SignSummary = z.infer<typeof contracts.signSummary>;
+type RecommendationsResult = z.infer<typeof contracts.recommendationsResult>;
+type AssistantChatResult = z.infer<typeof contracts.assistantChatResult>;
+
+const MOBILE_PLACEMENT_QUESTIONS = [
+  {
+    id: "q1",
+    prompt: "Từ chỉ thời gian trong ASL thường đặt ở vị trí nào?",
+    options: ["Đầu câu", "Cuối câu"],
+    correctIndex: 0,
+  },
+  {
+    id: "q2",
+    prompt: "Ký hiệu WATER dùng hình dạng bàn tay nào?",
+    options: ["Chữ W chạm cằm", "Nắm tay chạm ngực"],
+    correctIndex: 0,
+  },
+  {
+    id: "q3",
+    prompt: "Khi mới quan sát video mẫu chi tiết tay, nên dùng tốc độ nào?",
+    options: ["2.0x", "0.5x – 0.75x"],
+    correctIndex: 1,
+  },
+  {
+    id: "q4",
+    prompt: "Đánh vần tên riêng từng chữ cái gọi là gì?",
+    options: ["Fingerspelling", "Lặp danh từ"],
+    correctIndex: 0,
+  },
+  {
+    id: "q5",
+    prompt: "Câu phủ định ASL đi kèm biểu cảm nào?",
+    options: ["Lắc đầu nhẹ", "Nhắm mắt"],
+    correctIndex: 0,
+  },
+] as const;
 
 export function LearnScreen({
   onOpenLesson,
+  onOpenSign,
 }: {
   onOpenLesson: (lessonId: string) => void;
+  onOpenSign?: (signId: string) => void;
 }) {
   const { activeUid, client, repo, isOnline, syncOutboxNow } = useMobile();
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -29,6 +67,13 @@ export function LearnScreen({
   const [reviews, setReviews] = useState<Review[]>([]);
   const [savedLessonIds, setSavedLessonIds] = useState<string[]>([]);
   const [lessonFilter, setLessonFilter] = useState<"all" | "saved">("all");
+  const [recommendations, setRecommendations] = useState<RecommendationsResult | null>(null);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [quizNotice, setQuizNotice] = useState<string | null>(null);
+  const [chatPrompt, setChatPrompt] = useState("");
+  const [chatReply, setChatReply] = useState<AssistantChatResult | null>(null);
+  const [chatBusy, setChatBusy] = useState(false);
   const [signsById, setSignsById] = useState<Record<string, SignSummary>>({});
   const [loading, setLoading] = useState(true);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
@@ -64,17 +109,19 @@ export function LearnScreen({
 
       if (isOnline) {
         try {
-          const [lessonsRes, reviewsRes, signsRes, savedRes] = await Promise.all([
+          const [lessonsRes, reviewsRes, signsRes, savedRes, recRes] = await Promise.all([
             client.lessons({ limit: 50 }),
             client.reviews({ limit: 50 }),
             client.signs({ limit: 50 }),
             client.savedLessons({ limit: 50 }).catch(() => ({ items: [], next_cursor: null })),
+            client.recommendations().catch(() => null),
           ]);
           if (lessonsRes.items.length > 0) {
             nextLessons = lessonsRes.items;
           }
           nextReviews = reviewsRes.items;
           setSavedLessonIds(savedRes.items.map((item) => item.lesson_id));
+          setRecommendations(recRes);
           for (const s of signsRes.items) {
             signMap[s.id] = s;
           }
@@ -134,6 +181,39 @@ export function LearnScreen({
     } else {
       await client.saveLesson(lessonId);
       setSavedLessonIds((prev) => (prev.includes(lessonId) ? prev : [...prev, lessonId]));
+    }
+  };
+
+  const handleSubmitQuiz = async () => {
+    if (!isOnline) return;
+    let score = 0;
+    for (const q of MOBILE_PLACEMENT_QUESTIONS) {
+      if (quizAnswers[q.id] === q.correctIndex) score += 1;
+    }
+    const level: "beginner" | "intermediate" | "advanced" =
+      score >= 4 ? "advanced" : score >= 2 ? "intermediate" : "beginner";
+    await client.saveLearningProfile({
+      daily_goal_xp: 50,
+      level,
+      preferred_topics: ["food"],
+      placement_score: score,
+    });
+    const nextRec = await client.recommendations().catch(() => null);
+    if (nextRec) setRecommendations(nextRec);
+    setQuizNotice(`Đã lưu kết quả ${score}/5 câu (${level}).`);
+    setQuizOpen(false);
+  };
+
+  const handleAskAssistant = async () => {
+    const trimmed = chatPrompt.trim();
+    if (!trimmed || !isOnline || chatBusy) return;
+    setChatBusy(true);
+    try {
+      const res = await client.assistantChat({ message: trimmed, locale: "vi" });
+      setChatReply(res);
+      setChatPrompt("");
+    } finally {
+      setChatBusy(false);
     }
   };
 
@@ -198,6 +278,130 @@ export function LearnScreen({
           </Text>
         </View>
       )}
+
+      {/* Adaptive Path + Placement Mini-Check */}
+      {isOnline ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Lộ trình gợi ý cho bạn</Text>
+          {recommendations ? (
+            <View style={{ gap: SPACING.xs }}>
+              <Text style={styles.mutedText}>
+                Trình độ: {recommendations.level} · Mục tiêu: {recommendations.recommended_daily_xp} XP/ngày · Cần ôn: {recommendations.due_reviews_count}
+              </Text>
+              {recommendations.recommendations.slice(0, 2).map((rec) => (
+                <View key={rec.lesson_id} style={styles.rowItem}>
+                  <View style={styles.rowTextWrap}>
+                    <Text style={styles.itemTitle}>{rec.title}</Text>
+                    <Text style={styles.mutedText}>{rec.reason_vi}</Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => onOpenLesson(rec.lesson_id)}
+                    style={styles.outlineBtn}
+                  >
+                    <Text style={styles.outlineBtnText}>Học ngay</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          {quizNotice ? (
+            <View style={styles.successBanner}>
+              <Text style={styles.successBannerText}>{quizNotice}</Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setQuizOpen((prev) => !prev)}
+            style={styles.outlineBtn}
+          >
+            <Text style={styles.outlineBtnText}>
+              {quizOpen ? "Đóng kiểm tra trình độ" : "Kiểm tra đầu vào (5 câu)"}
+            </Text>
+          </Pressable>
+
+          {quizOpen ? (
+            <View style={{ gap: SPACING.sm }}>
+              {MOBILE_PLACEMENT_QUESTIONS.map((q, idx) => (
+                <View key={q.id} style={{ gap: SPACING.xs }}>
+                  <Text style={styles.itemTitle}>
+                    Câu {idx + 1}: {q.prompt}
+                  </Text>
+                  <View style={styles.reviewActions}>
+                    {q.options.map((opt, optIdx) => {
+                      const selected = quizAnswers[q.id] === optIdx;
+                      return (
+                        <Pressable
+                          key={opt}
+                          accessibilityRole="button"
+                          onPress={() => setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))}
+                          style={selected ? styles.primaryBtnCompact : styles.outlineBtn}
+                        >
+                          <Text style={selected ? styles.primaryBtnText : styles.outlineBtnText}>
+                            {opt}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void handleSubmitQuiz()}
+                style={styles.primaryBtn}
+              >
+                <Text style={styles.primaryBtnText}>Lưu &amp; tối ưu lộ trình</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Inline RAG ASL Assistant */}
+      {isOnline ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Trợ lý ASL</Text>
+          <TextInput
+            accessibilityLabel="Hỏi Trợ lý ASL"
+            value={chatPrompt}
+            onChangeText={setChatPrompt}
+            placeholder="Ví dụ: Ký hiệu water là gì?"
+            style={styles.input}
+          />
+          <Pressable
+            accessibilityRole="button"
+            disabled={chatBusy}
+            onPress={() => void handleAskAssistant()}
+            style={styles.primaryBtn}
+          >
+            <Text style={styles.primaryBtnText}>
+              {chatBusy ? "Đang trả lời…" : "Hỏi Trợ lý ASL"}
+            </Text>
+          </Pressable>
+          {chatReply ? (
+            <View style={{ gap: SPACING.xs }}>
+              <Text style={styles.bodyText}>{chatReply.reply}</Text>
+              <View style={styles.reviewActions}>
+                {chatReply.referenced_signs.map((sign) => (
+                  <Pressable
+                    key={sign.id}
+                    accessibilityRole="button"
+                    onPress={() => onOpenSign?.(sign.id)}
+                    style={styles.outlineBtn}
+                  >
+                    <Text style={styles.outlineBtnText}>
+                      {sign.gloss.toUpperCase()} ({sign.meaning_vi})
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
       {/* Pilot Lesson List */}
       <View style={styles.card}>
@@ -415,4 +619,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   outlineBtnText: { ...TYPOGRAPHY.label, color: COLORS.ink },
+  input: {
+    minHeight: TOUCH_TARGET.minHeight,
+    borderRadius: RADII.input,
+    borderWidth: 1,
+    borderColor: COLORS.borderStrong,
+    backgroundColor: COLORS.canvas,
+    paddingHorizontal: SPACING.md,
+    ...TYPOGRAPHY.body,
+  },
 });

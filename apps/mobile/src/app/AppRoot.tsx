@@ -46,6 +46,7 @@ function MobileNavigator() {
             onOpenLesson={(lessonId) =>
               setRoute({ kind: "lesson", lessonId, standaloneSign: null })
             }
+            onOpenSign={(signId) => setRoute({ kind: "sign_detail", signId })}
           />
         ) : null}
 

@@ -6,6 +6,8 @@ import { AiClient } from "./reverse-search/ai-client.js";
 import { ReverseController } from "./reverse-search/reverse.controller.js";
 import { ReverseService } from "./reverse-search/reverse.service.js";
 import { AuthModule } from "./auth/auth.module.js";
+import { AssistantController } from "./assistant/assistant.controller.js";
+import { AssistantService } from "./assistant/assistant.service.js";
 import { AttemptsController } from "./attempts/attempts.controller.js";
 import { AttemptsService } from "./attempts/attempts.service.js";
 import { FingerspellingController } from "./fingerspelling/fingerspelling.controller.js";
@@ -15,6 +17,7 @@ import { LeaderboardController } from "./leaderboard/leaderboard.controller.js";
 import { LessonsController } from "./lessons/lessons.controller.js";
 import { MeController } from "./me/me.controller.js";
 import { MeService } from "./me/me.service.js";
+import { RecommendationsService } from "./me/recommendations.service.js";
 import { ConsentsService } from "./me/consents.service.js";
 import { MediaController } from "./media/media.controller.js";
 import { PacksController } from "./packs/packs.controller.js";
@@ -41,6 +44,7 @@ import { VideoStitcherService } from "./studio/video-stitcher.service.js";
     FingerspellingController,
     MediaController,
     LeaderboardController,
+    AssistantController,
     HealthController,
   ],
   providers: [
@@ -54,6 +58,8 @@ import { VideoStitcherService } from "./studio/video-stitcher.service.js";
     SignalingGateway,
     FingerspellingService,
     VideoStitcherService,
+    RecommendationsService,
+    AssistantService,
   ],
 })
 export class AppModule {

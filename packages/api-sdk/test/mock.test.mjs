@@ -39,6 +39,19 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
     const board = await client.leaderboard();
     assert.ok(board.entries.length >= 1);
     assert.equal(board.my_total_xp, analytics.total_xp);
+    const savedProfile = await client.saveLearningProfile({
+      daily_goal_xp: 50,
+      level: "intermediate",
+      preferred_topics: ["food"],
+      placement_score: 4,
+    });
+    assert.equal(savedProfile.level, "intermediate");
+    const rec = await client.recommendations();
+    assert.equal(rec.recommended_daily_xp, 50);
+    assert.ok(rec.recommendations.length >= 1);
+    const chat = await client.assistantChat({ message: "ký hiệu water nghĩa là gì?", locale: "vi" });
+    assert.equal(chat.provider, "fallback");
+    assert.ok(chat.referenced_signs.some(s => s.gloss === "water"));
     const progress = { locked_revision: 1, current_position: 1, status: "in_progress" };
     await client.saveProgress(lesson.lesson_id, progress);
     assert.equal((await client.saveProgress(lesson.lesson_id, { ...progress, current_position: 0 })).current_position, 1);

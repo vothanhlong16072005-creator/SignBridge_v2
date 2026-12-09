@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query, Res, UseGuards } from "@nestjs/common";
+import { contracts } from "@signbridge/api-sdk";
 import { consentPurposeSchema, consentSchema, permissionForRole, progressSchema } from "@signbridge/shared-domain";
 import type { Consent, ConsentPurpose, Progress } from "@signbridge/shared-domain";
 import type { Response } from "express";
@@ -10,6 +11,7 @@ import { pageQuery, uuid } from "../http/pagination.js";
 import { ZodPipe } from "../http/zod.pipe.js";
 import { ConsentsService } from "./consents.service.js";
 import { MeService } from "./me.service.js";
+import { RecommendationsService } from "./recommendations.service.js";
 
 const progressQuery = pageQuery.extend({ status: progressSchema.shape.status.optional() });
 const progressInput = progressSchema.extend({ locked_revision: progressSchema.shape.locked_revision.max(2_147_483_647) });
@@ -19,7 +21,11 @@ const permissions = ["edit", "publish", "revoke"] as const;
 @Controller("me")
 @UseGuards(AuthGuard)
 export class MeController {
-  constructor(private readonly me: MeService, private readonly consents: ConsentsService) {}
+  constructor(
+    private readonly me: MeService,
+    private readonly consents: ConsentsService,
+    private readonly recommendationsService: RecommendationsService,
+  ) {}
 
   @Get()
   profile(@CurrentUser() { user_id, display_name, role, locale }: Identity) {
@@ -86,6 +92,24 @@ export class MeController {
   @Get("analytics")
   analytics(@CurrentUser() { user_id }: Identity) {
     return this.me.analytics(user_id);
+  }
+
+  @Get("learning-profile")
+  learningProfile(@CurrentUser() { user_id }: Identity) {
+    return this.recommendationsService.getLearningProfile(user_id);
+  }
+
+  @Put("learning-profile")
+  saveLearningProfile(
+    @CurrentUser() { user_id }: Identity,
+    @Body(new ZodPipe(contracts.learningProfileInput)) input: z.infer<typeof contracts.learningProfileInput>,
+  ) {
+    return this.recommendationsService.saveLearningProfile(user_id, input);
+  }
+
+  @Get("recommendations")
+  recommendations(@CurrentUser() { user_id }: Identity) {
+    return this.recommendationsService.getRecommendations(user_id);
   }
 
   @Get("consents")

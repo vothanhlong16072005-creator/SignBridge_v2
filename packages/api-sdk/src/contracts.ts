@@ -194,6 +194,43 @@ export const learnerAnalytics = z.object({
   daily_xp: z.array(dailyXpEntry),
   topic_mastery: z.array(topicMasteryEntry),
 });
+export const learningLevelSchema = z.enum(["beginner", "intermediate", "advanced"]);
+export const learningProfileInput = z.object({
+  daily_goal_xp: z.int().min(10).max(500).default(30),
+  level: learningLevelSchema.default("beginner"),
+  preferred_topics: z.array(z.string().trim().min(1)).max(12).default([]),
+  placement_score: z.int().min(0).max(5).nullable().optional(),
+});
+export const learningProfileResult = learningProfileInput.extend({
+  updated_at: z.iso.datetime().nullable(),
+});
+export const lessonRecommendation = lesson.extend({
+  reason_vi: z.string(),
+  priority: z.enum(["high", "medium", "low"]),
+  completed_steps: z.int().nonnegative().optional(),
+});
+export const recommendationsResult = z.object({
+  level: learningLevelSchema,
+  recommended_daily_xp: z.int().positive(),
+  due_reviews_count: z.int().nonnegative(),
+  recommendations: z.array(lessonRecommendation),
+});
+export const assistantChatInput = z.object({
+  message: z.string().trim().min(1).max(600),
+  locale: z.enum(["vi", "en"]).default("vi"),
+});
+export const assistantReferencedSign = z.object({
+  id,
+  gloss: z.string(),
+  meaning_vi: z.string(),
+  topic: z.string(),
+});
+export const assistantChatResult = z.object({
+  request_id: id,
+  reply: z.string(),
+  provider: z.enum(["llm", "fallback"]),
+  referenced_signs: z.array(assistantReferencedSign),
+});
 export const errorEnvelope = z.object({
   error: z.object({
     code: z.string(), message: z.string(), request_id: z.string(),
