@@ -9,6 +9,7 @@ import { AccountScreen } from "@/screens/AccountScreen";
 import { DictionaryScreen } from "@/screens/DictionaryScreen";
 import { LearnScreen } from "@/screens/LearnScreen";
 import { LessonScreen } from "@/screens/LessonScreen";
+import { LiveRoomScreen } from "@/screens/LiveRoomScreen";
 import { ReverseSearchModal } from "@/screens/ReverseSearchModal";
 import { SignDetailScreen } from "@/screens/SignDetailScreen";
 import { StudioScreen } from "@/screens/StudioScreen";
@@ -21,7 +22,8 @@ type RouteState =
   | { kind: "tab"; tab: TabKey }
   | { kind: "lesson"; lessonId: string | null; standaloneSign: SignDetail | null }
   | { kind: "sign_detail"; signId: string }
-  | { kind: "reverse_search" };
+  | { kind: "reverse_search" }
+  | { kind: "live_room" };
 
 function MobileNavigator() {
   const [route, setRoute] = useState<RouteState>({ kind: "tab", tab: "learn" });
@@ -59,7 +61,11 @@ function MobileNavigator() {
         ) : null}
 
         {route.kind === "tab" && route.tab === "studio" ? (
-          <StudioScreen />
+          <StudioScreen onOpenLiveRoom={() => setRoute({ kind: "live_room" })} />
+        ) : null}
+
+        {route.kind === "live_room" ? (
+          <LiveRoomScreen onExit={() => setRoute({ kind: "tab", tab: "studio" })} />
         ) : null}
 
         {route.kind === "tab" && route.tab === "account" ? (

@@ -18,6 +18,7 @@ import {
   bindCameraAppStateCleanup,
   createOfflineVisionController,
 } from "@/inference/offline-vision";
+import { runFingerspelling } from "@/inference/fingerspelling-service";
 import {
   composeStudioSentence,
   matchTextToSignSequence,
@@ -44,7 +45,11 @@ type SignSummary = z.infer<typeof contracts.signSummary>;
 type SignDetail = z.infer<typeof contracts.signDetail>;
 type StudioMode = "sign-to-sentence" | "text-to-sign";
 
-export function StudioScreen() {
+export function StudioScreen({
+  onOpenLiveRoom,
+}: {
+  onOpenLiveRoom?: () => void;
+} = {}) {
   const { activeUid, client, repo, isOnline } = useMobile();
   const [mode, setMode] = useState<StudioMode>("sign-to-sentence");
   const [cameraActive, setCameraActive] = useState(false);
@@ -233,6 +238,31 @@ export function StudioScreen() {
     }
   };
 
+  const handleCaptureFingerspelling = async () => {
+    if (!cameraActive || cameraBusy) return;
+    setCameraBusy(true);
+    try {
+      await vision.startCapture();
+      const extracted = await vision.stopAndExtractLandmarks({ mirrored: true });
+      const outcome = await runFingerspelling({
+        client,
+        isOnline,
+        landmarks: extracted.landmarks,
+      });
+      if (outcome.status === "matched") {
+        const fsToken = `FS:${outcome.text}`;
+        setStabilizer((prev) =>
+          insertToken(prev, fsToken, undefined, DEFAULT_STABILIZER_CONFIG),
+        );
+        setCameraNotice(`Đã giải mã đánh vần ${fsToken}.`);
+      } else {
+        setCameraNotice(outcome.message);
+      }
+    } finally {
+      setCameraBusy(false);
+    }
+  };
+
   const handleCompose = async () => {
     const tokens = stabilizer.committed.map((t) => t.gloss);
     if (tokens.length === 0 || composing) return;
@@ -272,8 +302,26 @@ export function StudioScreen() {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.kicker}>Studio hai chiều</Text>
-      <Text style={styles.pageTitle}>Studio Ký hiệu</Text>
+      <View style={styles.rowBetween}>
+        <View>
+          <Text style={styles.kicker}>Studio hai chiều</Text>
+          <Text style={styles.pageTitle}>Studio Ký hiệu</Text>
+        </View>
+        {onOpenLiveRoom ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              if (cameraActive) {
+                stopCameraSafely("Đã tắt camera Studio khi mở Phòng 1-1.");
+              }
+              onOpenLiveRoom();
+            }}
+            style={styles.outlineBtn}
+          >
+            <Text style={styles.outlineBtnText}>Phòng 1-1</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {/* Mode Switch Tabs */}
       <View style={styles.modeRow}>
@@ -370,6 +418,15 @@ export function StudioScreen() {
                     <Text style={styles.primaryBtnText}>
                       {cameraBusy ? "Đang nhận…" : "Nhận 1 ký hiệu"}
                     </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={cameraBusy}
+                    onPress={() => void handleCaptureFingerspelling()}
+                    style={styles.outlineBtn}
+                  >
+                    <Text style={styles.outlineBtnText}>Đánh vần (FS:)</Text>
                   </Pressable>
 
                   {stabilizer.provisional ? (
