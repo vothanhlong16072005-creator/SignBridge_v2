@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task A3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task A3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-a/wave-3` tại worktree `../signbridge-agent-a-w3`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_A.md`, `.agents/WAVE_BOARD.md`, `docs/02-API-CONTRACT.md`, `docs/03-DATABASE.md`, `docs/07-AI-EVALUATION.md` và `docs/99-PROGRESS-LOG.md` (mục Gate 2).
