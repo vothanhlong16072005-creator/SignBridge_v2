@@ -1,6 +1,6 @@
 # Bảng thực hiện 18 tuần
 
-**Trạng thái hiện tại:** Wave 3 PASS có điều kiện qua Sync Gate 3 (`gate/wave-3`). Wave 4 READY. [CI Gate 0](https://github.com/vothanhlong16072005-creator/SignBridge_v2/actions/runs/47541636061)
+**Trạng thái hiện tại:** Wave 4 đã triển khai và kiểm chứng tự động + E2E trên nhánh `feat/wave-4` (chờ kiểm tra/merge vào `main`; còn hạng mục đo thực địa S23 & người ký thật). [CI Gate 0](https://github.com/vothanhlong16072005-creator/SignBridge_v2/actions/runs/47541636061)
 
 | Wave | Trạng thái | A | B | Bằng chứng để đóng |
 |---|---|---|---|---|
@@ -8,7 +8,7 @@
 | 1 · tuần 2–4 | PASS | API pilot, Prisma, auth, model 250 nhãn ứng viên | Web vertical slice 10–15 từ, worker, test S23 sớm | G1: web dùng API thật và ONNX thật, so tensor Python, kiểm retry/cách ly (S23 & học liệu thật hoãn sang W2) |
 | 2 · tuần 5–7 | PASS | CMS, pack builder, staging, restore | Android offline, SQLite/Kotlin, web CMS | G2: CMS/pack/restore/Web/Mobile offline-sync PASS; hoãn có điều kiện S23 thật ("chưa đo") & `asl-practice-popsign-1` giữ `runtime_parity_only` (macro-F1 0,8189) |
 | 3 · tuần 8–12 | PASS | ST-GCN, reverse search, feedback, LLM | Tra ngược và Studio trên hai client | G3: Reverse Search + Studio E2E, API/AI/ML/Web/Mobile & restore drill PASS; hoãn có điều kiện webcam Pilot (`pilot_webcam_measured: false`), S23 ("chưa đo") & `runtime_parity_only`; đóng băng hợp đồng Live Room & CTC 27 lớp |
-| 4 · tuần 13–18 | READY | Fingerspelling, signaling, TURN, observability, rollback | Live Room, đánh vần, trợ năng và E2E | G4: gọi web–S23 thật, CER tên mới, kiểm mất kênh, restore, báo cáo beta |
+| 4 · tuần 13–18 | IN GATE (`feat/wave-4`) | Fingerspelling 27 lớp CTC, Live Room WS/TURN, health/ready, rollback runbook | Web `/room`, Mobile `LiveRoomScreen`, Studio `FS:`, test E2E & a11y | API 18/18, ML 10/10, AI 5/5, Web 51/51 (14 files), Mobile 23/23 (7 files) & bundle, E2E WS+CTC PASS; S23 thật & `real_signer_measured: false` chưa đo (`docs/BETA-READINESS-REPORT.md`) |
 
 **Worktree Wave 1.** Mở thư mục ngang cấp với SignBridge-v2. A dùng `../signbridge-agent-a-w1` và nhánh `agent-a/wave-1`. B dùng `../signbridge-agent-b-w1` và nhánh `agent-b/wave-1`. Checkout `SignBridge-v2` giữ `main` cho Sync Gate.
 
@@ -18,4 +18,4 @@
 
 **Cách cập nhật.** READY → ACTIVE sau khi ghi BASE; ACTIVE → IN GATE khi có HEAD A và B; PASS khi kiểm chứng commit tích hợp. Nếu FAIL ghi chủ xử lý, lỗi tái hiện và điều kiện thử lại. Ở Wave 0 chỉ cần HEAD của người scaffold và phản hồi review của B.
 
-**Phiếu gate:** Wave 3 · W3 BASE `5c4f32e` · A HEAD `b67de6f` · B HEAD `5b889ab` · integration SHA xem `git log` / báo cáo bàn giao W3 · phiên bản SDK `0.1.0` / model `asl-practice-popsign-1` (`runtime_parity_only`) · PASS (hoãn có điều kiện) · bằng chứng `docs/99-PROGRESS-LOG.md` · blocker/chủ xử lý: chưa đo webcam Pilot (`pilot_webcam_measured: false`, A), chưa đo Galaxy S23 vật lý & chạy lại Gradle sau patch 543-landmark (B) · BASE wave tiếp: xem báo cáo Gate 3.
+**Phiếu gate:** Wave 4 (`feat/wave-4`) · W4 BASE `0e52f55` · Single Orchestrator · phiên bản SDK `0.1.0` / model `asl-fs-en-v1` (`runtime_parity_only`) · READY FOR REVIEW (hoãn đo thực địa) · bằng chứng `docs/BETA-READINESS-REPORT.md` & `docs/99-PROGRESS-LOG.md` · blocker/chủ xử lý: chưa đo S23 vật lý / Web–S23 thật, chưa đo CER người ký thật (`real_signer_measured: false`) & webcam Pilot (`pilot_webcam_measured: false`).

@@ -125,3 +125,13 @@ Hai worktree nằm ngang cấp với SignBridge-v2. Đã sửa metadata Git sau 
   - **(a) Độ phủ tra ngược qua webcam Pilot:** `pilot_webcam_measured: false` — chưa đo thực tế trên người ký Pilot qua webcam (mục tiêu `recall@5 >= 75%` vẫn đang chờ thu thập dữ liệu Pilot).
   - **(b) Độ chính xác model thực tế:** `asl-practice-popsign-1` vẫn giữ `deployment_scope: "runtime_parity_only"` (`macro-F1 = 0,8189 < 0,85`, `false accept = 2,60%`) chờ dữ liệu người ký Pilot.
   - **(c) Thiết bị Galaxy S23 vật lý:** **chưa đo** (không có S23 cắm `adb` tại thời điểm Gate 3; cần chạy lại Gradle + kiểm thử thực địa sau chỉnh sửa 543-landmark ở Kotlin khi có thiết bị).
+
+## 2026-12-09 — Wave 4 (`feat/wave-4`) — READY FOR GATE / REVIEW (hoãn đo thực địa)
+
+- **Chế độ triển khai:** Single Orchestrator trên nhánh `feat/wave-4` từ `main` (`0e52f55d651b08f499589ae2d5f4e7c3db884499`); đã đẩy `main` lên `origin` và gỡ đăng ký/xóa nhánh worktree Wave 3 cũ (`gate/wave-3`, `agent-a/wave-3`, `agent-b/wave-3`).
+- **Nội dung hoàn thành:**
+  - **Fingerspelling 27 lớp CTC (`asl-fs-en-v1`):** `ml-studio/fingerspelling.py`, `ml-studio/export_fingerspelling.py`, bundle `ml-studio/artifacts/asl-fs-en-v1/` (`spelling.onnx` 7.309 B SHA-256 `16b91a67e06f76ffd296f9acf80f91dca4bb53ed39d464d248a1bfb4b2d0c6a1`, `manifest-onnx.json` 1.267 B SHA-256 `b762a3c0237c513ce554abebd5a656fbe6ec26eca92c0a7b77f1a0b2a98c1021`), endpoint `/internal/fingerspelling` (`apps/ai-service`) và `POST /api/v1/fingerspelling` (`apps/api`).
+  - **Live Room, Signaling, TURN & Observability:** Prisma migration `20261209000000_live_rooms` (`rooms`, `room_members`), `RoomsController`/`RoomsService`, `SignalingGateway` (`ws` trên `/api/v1/rooms/ws`, vé 1 lần, lọc `event_id` & `negotiation_id`), TURN HMAC ephemeral TTL 300s (`Cache-Control: no-store`), `GET /api/v1/healthz`, `GET /api/v1/readyz`, `infra/coturn/turnserver.conf.example`, `infra/ROLLBACK_RUNBOOK.md`.
+  - **Web (`apps/web`) & Mobile (`apps/mobile`):** route `/room` (`LiveRoomWorkspace`), `LiveRoomScreen`, nút `Đánh vần (FS:)` trong Studio Web & Mobile, bộ đệm phụ đề `sequence_id` đơn điệu phân biệt `STT` / `Ký hiệu` / `Bản sửa`, giữ nút tắt micro và kết thúc phòng khi mất kênh DataChannel.
+  - **Báo cáo Beta:** [BETA-READINESS-REPORT.md](BETA-READINESS-REPORT.md).
+- **Hoãn có điều kiện:** cuộc gọi Web ↔ S23 vật lý và đo latency/FPS S23 `"chưa đo"`; Fingerspelling `real_signer_measured: false` (`runtime_parity_only`); webcam Pilot `pilot_webcam_measured: false`.
