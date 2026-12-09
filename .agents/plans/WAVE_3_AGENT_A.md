@@ -67,7 +67,7 @@
 
 ---
 
-### [ ] Task A3.4: `apps/api/` — Triển khai `POST /api/v1/studio/compose`
+### [x] Task A3.4: `apps/api/` — Triển khai `POST /api/v1/studio/compose`
 - **Phạm vi file:** `apps/api/src/studio/**`, `apps/api/src/app.module.ts`, `apps/api/test/**`
 - **Yêu cầu thực hiện:**
   1. Xác thực request bằng `AuthGuard` và validate payload bằng `studioComposeInput` từ `@signbridge/api-sdk`.

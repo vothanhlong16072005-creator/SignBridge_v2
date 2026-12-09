@@ -16,10 +16,11 @@ import { PacksController } from "./packs/packs.controller.js";
 import { PacksService } from "./packs/packs.service.js";
 import { SignsController } from "./signs/signs.controller.js";
 import { StaffModule } from "./staff/staff.module.js";
+import { StudioController } from "./studio/studio.controller.js";
 
 @Module({
   imports: [AuthModule, StaffModule],
-  controllers: [SignsController, LessonsController, MeController, AttemptsController, PacksController, ReverseController],
+  controllers: [SignsController, LessonsController, MeController, AttemptsController, PacksController, ReverseController, StudioController],
   providers: [MeService, ConsentsService, AttemptsService, PacksService, AiClient, ReverseService],
 })
 export class AppModule {
