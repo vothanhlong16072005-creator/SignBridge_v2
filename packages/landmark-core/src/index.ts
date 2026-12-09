@@ -1,5 +1,14 @@
 import { modelManifestSchema, type ModelManifest } from "@signbridge/ml-contract";
 
+export {
+  assessFrameLuminance,
+  evaluateHandSafeZone,
+  type HandSafeZoneAssessment,
+  type HandSafeZoneStatus,
+  type LuminanceAssessment,
+  type LuminanceStatus,
+} from "./camera-quality.js";
+
 type Point = readonly [number, number, number] | null;
 type Frame = readonly Point[];
 

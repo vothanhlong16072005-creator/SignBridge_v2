@@ -162,6 +162,38 @@ export const roomEndResult = z.object({
   ended_at: z.iso.datetime(),
 });
 export const versionResult = z.object({ id, revision });
+export const leaderboardEntry = z.object({
+  user_id: id,
+  display_name: z.string(),
+  total_xp: z.int().nonnegative(),
+  rank: z.int().positive(),
+  is_me: z.boolean(),
+});
+export const leaderboardResult = z.object({
+  entries: z.array(leaderboardEntry),
+  my_rank: z.int().positive().nullable(),
+  my_total_xp: z.int().nonnegative(),
+});
+export const dailyXpEntry = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  xp: z.int().nonnegative(),
+  attempts: z.int().nonnegative(),
+});
+export const topicMasteryEntry = z.object({
+  topic: z.string(),
+  attempts: z.int().nonnegative(),
+  accuracy_percent: z.number().min(0).max(100),
+});
+export const learnerAnalytics = z.object({
+  current_streak_days: z.int().nonnegative(),
+  longest_streak_days: z.int().nonnegative(),
+  total_xp: z.int().nonnegative(),
+  total_attempts: z.int().nonnegative(),
+  matched_attempts: z.int().nonnegative(),
+  accuracy_percent: z.number().min(0).max(100),
+  daily_xp: z.array(dailyXpEntry),
+  topic_mastery: z.array(topicMasteryEntry),
+});
 export const errorEnvelope = z.object({
   error: z.object({
     code: z.string(), message: z.string(), request_id: z.string(),

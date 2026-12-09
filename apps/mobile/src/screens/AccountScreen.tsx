@@ -16,6 +16,8 @@ import type { ActivePackRecord } from "@/storage/offline-repository";
 import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
 
 type PackSummary = z.infer<typeof contracts.pack>;
+type LearnerAnalytics = z.infer<typeof contracts.learnerAnalytics>;
+type LeaderboardResult = z.infer<typeof contracts.leaderboardResult>;
 
 const CONSENT_ITEMS: ReadonlyArray<{
   purpose: ConsentPurpose;
@@ -73,6 +75,8 @@ export function AccountScreen() {
   const [termsVersion, setTermsVersion] = useState("v1");
   const [notice, setNotice] = useState<string | null>(null);
   const [busyPackId, setBusyPackId] = useState<string | null>(null);
+  const [analytics, setAnalytics] = useState<LearnerAnalytics | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardResult | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -100,11 +104,15 @@ export function AccountScreen() {
 
     if (isOnline) {
       try {
-        const [packsRes, remoteConsents] = await Promise.all([
+        const [packsRes, remoteConsents, nextAnalytics, nextLeaderboard] = await Promise.all([
           client.packs({ limit: 20 }),
           client.consents(installationId),
+          client.analytics().catch(() => null),
+          client.leaderboard().catch(() => null),
         ]);
         setRemotePacks(packsRes.items);
+        setAnalytics(nextAnalytics);
+        setLeaderboard(nextLeaderboard);
         for (const item of remoteConsents) {
           consentMap[item.purpose] = item.granted;
           setTermsVersion(item.terms_version);
@@ -252,6 +260,30 @@ export function AccountScreen() {
       {notice ? (
         <View style={styles.infoBanner}>
           <Text style={styles.infoBannerText}>{notice}</Text>
+        </View>
+      ) : null}
+
+      {/* Analytics & Leaderboard */}
+      {analytics ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Thống kê học tập</Text>
+          <Text style={styles.bodyText}>
+            Chuỗi: {analytics.current_streak_days} ngày · Tổng XP: {analytics.total_xp} XP · Độ chính xác: {analytics.accuracy_percent}%
+          </Text>
+        </View>
+      ) : null}
+
+      {leaderboard ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Bảng xếp hạng</Text>
+          {leaderboard.entries.slice(0, 5).map((entry) => (
+            <View key={entry.user_id} style={styles.packRow}>
+              <Text style={styles.bodyText}>
+                #{entry.rank} {entry.display_name}
+                {entry.is_me ? " (Bạn)" : ""} — {entry.total_xp} XP
+              </Text>
+            </View>
+          ))}
         </View>
       ) : null}
 

@@ -21,6 +21,7 @@ import {
   Video,
 } from "lucide-react";
 import pilotGolden from "@signbridge/ml-contract/fixtures/pilot-golden.json";
+import { assessFrameLuminance, evaluateHandSafeZone } from "@signbridge/landmark-core";
 import { useApi } from "@/components/providers/ApiProvider";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
 import {
@@ -52,6 +53,7 @@ export interface PracticeCameraPanelProps {
   requestStream?: () => Promise<MediaStream>;
   inferenceClientFactory?: () => EdgeInferenceClient;
   captureFramesProvider?: () => readonly HolisticFrame[];
+  luminanceSamplesProvider?: () => readonly number[];
 }
 
 function defaultCaptureFrames(): readonly HolisticFrame[] {
@@ -75,6 +77,7 @@ export function PracticeCameraPanel({
   requestStream,
   inferenceClientFactory,
   captureFramesProvider,
+  luminanceSamplesProvider,
 }: PracticeCameraPanelProps) {
   const { client } = useApi();
   const [state, dispatch] = useReducer(
@@ -83,6 +86,43 @@ export function PracticeCameraPanel({
   );
   const [showSkeleton, setShowSkeleton] = useState(true);
   const [isRequesting, setIsRequesting] = useState(false);
+
+  const cameraHud = useMemo(() => {
+    if (
+      state.status !== "ready" &&
+      state.status !== "preview" &&
+      state.status !== "recording" &&
+      state.status !== "processing"
+    ) {
+      return null;
+    }
+    const luminance = assessFrameLuminance(
+      luminanceSamplesProvider ? luminanceSamplesProvider() : [128],
+    );
+    if (luminance.status === "too_dark") {
+      return {
+        tone: "warning" as const,
+        text: "Ánh sáng hơi tối — hãy bật thêm đèn hoặc hướng về phía sáng.",
+      };
+    }
+    if (luminance.status === "too_bright") {
+      return {
+        tone: "warning" as const,
+        text: "Khung hình bị chói sáng — tránh ngược sáng trực tiếp.",
+      };
+    }
+    if (captureFramesProvider) {
+      const handCheck = evaluateHandSafeZone(captureFramesProvider());
+      return {
+        tone: handCheck.status === "ok" ? ("ok" as const) : ("warning" as const),
+        text: handCheck.messageVi,
+      };
+    }
+    return {
+      tone: "ok" as const,
+      text: "Camera sẵn sàng · Đưa hai tay vào vùng giữa khung hình.",
+    };
+  }, [captureFramesProvider, luminanceSamplesProvider, state.status]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -417,6 +457,22 @@ export function PracticeCameraPanel({
                     strokeWidth="0.9"
                   />
                 </svg>
+              ) : null}
+
+              {/* Camera Quality HUD Pill */}
+              {cameraHud ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  data-testid="camera-quality-hud"
+                  className={`absolute bottom-3 left-3 right-3 rounded-input px-3 py-1.5 text-xs font-semibold ${
+                    cameraHud.tone === "ok"
+                      ? "bg-camera-surround/85 text-emerald-200"
+                      : "bg-amber-950/90 text-amber-200"
+                  }`}
+                >
+                  {cameraHud.text}
+                </div>
               ) : null}
 
               {/* Recording Indicator Pill */}

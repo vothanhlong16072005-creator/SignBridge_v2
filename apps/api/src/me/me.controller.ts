@@ -66,6 +66,28 @@ export class MeController {
     return this.me.unsaveSign(user_id, signId);
   }
 
+  @Get("saved-lessons")
+  savedLessons(@CurrentUser() { user_id }: Identity, @Query(new ZodPipe(pageQuery)) query: z.infer<typeof pageQuery>) {
+    return this.me.savedLessons(user_id, query);
+  }
+
+  @Put("saved-lessons/:lessonId")
+  @HttpCode(204)
+  saveLesson(@CurrentUser() { user_id }: Identity, @Param("lessonId", new ZodPipe(uuid)) lessonId: string) {
+    return this.me.saveLesson(user_id, lessonId);
+  }
+
+  @Delete("saved-lessons/:lessonId")
+  @HttpCode(204)
+  unsaveLesson(@CurrentUser() { user_id }: Identity, @Param("lessonId", new ZodPipe(uuid)) lessonId: string) {
+    return this.me.unsaveLesson(user_id, lessonId);
+  }
+
+  @Get("analytics")
+  analytics(@CurrentUser() { user_id }: Identity) {
+    return this.me.analytics(user_id);
+  }
+
   @Get("consents")
   readConsents(@CurrentUser() { user_id }: Identity, @Query(new ZodPipe(consentQuery)) query: z.infer<typeof consentQuery>) {
     return this.consents.list(user_id, query.scope_key);

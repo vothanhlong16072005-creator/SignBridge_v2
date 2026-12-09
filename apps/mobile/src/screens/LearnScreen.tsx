@@ -27,6 +27,8 @@ export function LearnScreen({
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [progressList, setProgressList] = useState<StoredLessonProgress[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [savedLessonIds, setSavedLessonIds] = useState<string[]>([]);
+  const [lessonFilter, setLessonFilter] = useState<"all" | "saved">("all");
   const [signsById, setSignsById] = useState<Record<string, SignSummary>>({});
   const [loading, setLoading] = useState(true);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
@@ -62,15 +64,17 @@ export function LearnScreen({
 
       if (isOnline) {
         try {
-          const [lessonsRes, reviewsRes, signsRes] = await Promise.all([
+          const [lessonsRes, reviewsRes, signsRes, savedRes] = await Promise.all([
             client.lessons({ limit: 50 }),
             client.reviews({ limit: 50 }),
             client.signs({ limit: 50 }),
+            client.savedLessons({ limit: 50 }).catch(() => ({ items: [], next_cursor: null })),
           ]);
           if (lessonsRes.items.length > 0) {
             nextLessons = lessonsRes.items;
           }
           nextReviews = reviewsRes.items;
+          setSavedLessonIds(savedRes.items.map((item) => item.lesson_id));
           for (const s of signsRes.items) {
             signMap[s.id] = s;
           }
@@ -121,7 +125,23 @@ export function LearnScreen({
     await loadDashboard();
   };
 
+  const handleToggleSaveLesson = async (lessonId: string) => {
+    if (!isOnline) return;
+    const isSaved = savedLessonIds.includes(lessonId);
+    if (isSaved) {
+      await client.unsaveLesson(lessonId);
+      setSavedLessonIds((prev) => prev.filter((id) => id !== lessonId));
+    } else {
+      await client.saveLesson(lessonId);
+      setSavedLessonIds((prev) => (prev.includes(lessonId) ? prev : [...prev, lessonId]));
+    }
+  };
+
   const inProgress = progressList.find((p) => p.status === "in_progress") ?? null;
+  const displayedLessons =
+    lessonFilter === "saved"
+      ? lessons.filter((l) => savedLessonIds.includes(l.lesson_id))
+      : lessons;
   const featuredLesson =
     (inProgress
       ? lessons.find((l) => l.lesson_id === inProgress.lessonId)
@@ -181,35 +201,75 @@ export function LearnScreen({
 
       {/* Pilot Lesson List */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Danh sách bài học Pilot</Text>
-        {lessons.map((lesson) => {
-          const prog = progressList.find((p) => p.lessonId === lesson.lesson_id);
-          const statusLabel =
-            prog?.status === "completed"
-              ? "Đã hoàn thành"
-              : prog?.status === "in_progress"
-                ? `Đang học (bước ${prog.current_position + 1})`
-                : "Chưa bắt đầu";
-          return (
-            <View key={lesson.lesson_id} style={styles.rowItem}>
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.itemTitle}>{lesson.title}</Text>
-                <Text style={styles.mutedText}>
-                  v{lesson.revision} · {statusLabel}
-                </Text>
+        <Text style={styles.sectionTitle}>Danh sách bài học</Text>
+        <View style={styles.reviewActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setLessonFilter("all")}
+            style={lessonFilter === "all" ? styles.primaryBtnCompact : styles.outlineBtn}
+          >
+            <Text style={lessonFilter === "all" ? styles.primaryBtnText : styles.outlineBtnText}>
+              Tất cả ({lessons.length})
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setLessonFilter("saved")}
+            style={lessonFilter === "saved" ? styles.primaryBtnCompact : styles.outlineBtn}
+          >
+            <Text style={lessonFilter === "saved" ? styles.primaryBtnText : styles.outlineBtnText}>
+              Đã lưu ({savedLessonIds.length})
+            </Text>
+          </Pressable>
+        </View>
+        {displayedLessons.length === 0 ? (
+          <Text style={styles.mutedText}>
+            Chưa có bài học nào trong danh sách đã lưu.
+          </Text>
+        ) : (
+          displayedLessons.map((lesson) => {
+            const prog = progressList.find((p) => p.lessonId === lesson.lesson_id);
+            const isSaved = savedLessonIds.includes(lesson.lesson_id);
+            const statusLabel =
+              prog?.status === "completed"
+                ? "Đã hoàn thành"
+                : prog?.status === "in_progress"
+                  ? `Đang học (bước ${prog.current_position + 1})`
+                  : "Chưa bắt đầu";
+            return (
+              <View key={lesson.lesson_id} style={styles.rowItem}>
+                <View style={styles.rowTextWrap}>
+                  <Text style={styles.itemTitle}>{lesson.title}</Text>
+                  <Text style={styles.mutedText}>
+                    v{lesson.revision} · {statusLabel}
+                  </Text>
+                </View>
+                <View style={styles.reviewActions}>
+                  {isOnline ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void handleToggleSaveLesson(lesson.lesson_id)}
+                      style={styles.outlineBtn}
+                    >
+                      <Text style={styles.outlineBtnText}>
+                        {isSaved ? "Đã lưu" : "Lưu bài"}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => onOpenLesson(lesson.lesson_id)}
+                    style={styles.outlineBtn}
+                  >
+                    <Text style={styles.outlineBtnText}>
+                      {prog?.status === "in_progress" ? "Tiếp tục" : "Mở bài"}
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onOpenLesson(lesson.lesson_id)}
-                style={styles.outlineBtn}
-              >
-                <Text style={styles.outlineBtnText}>
-                  {prog?.status === "in_progress" ? "Tiếp tục" : "Mở bài"}
-                </Text>
-              </Pressable>
-            </View>
-          );
-        })}
+            );
+          })
+        )}
       </View>
 
       {/* Due Reviews (Receptive & Expressive separated) */}

@@ -11,6 +11,7 @@ import { AttemptsService } from "./attempts/attempts.service.js";
 import { FingerspellingController } from "./fingerspelling/fingerspelling.controller.js";
 import { FingerspellingService } from "./fingerspelling/fingerspelling.service.js";
 import { HealthController } from "./health/health.controller.js";
+import { LeaderboardController } from "./leaderboard/leaderboard.controller.js";
 import { LessonsController } from "./lessons/lessons.controller.js";
 import { MeController } from "./me/me.controller.js";
 import { MeService } from "./me/me.service.js";
@@ -39,6 +40,7 @@ import { VideoStitcherService } from "./studio/video-stitcher.service.js";
     RoomsController,
     FingerspellingController,
     MediaController,
+    LeaderboardController,
     HealthController,
   ],
   providers: [

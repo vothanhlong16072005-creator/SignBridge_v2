@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowRight,
+  Bookmark,
   BookOpenCheck,
   Clock,
   PlayCircle,
@@ -26,6 +27,7 @@ type LoadState =
       inProgress: Progress[];
       allProgress: Progress[];
       reviews: Review[];
+      savedLessonIds: string[];
       signsById: Record<string, SignSummary>;
     }
   | { status: "error"; message: string };
@@ -33,16 +35,19 @@ type LoadState =
 export function LearnDashboard() {
   const { client } = useApi();
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [lessonFilter, setLessonFilter] = useState<"all" | "saved">("all");
+  const [savingLessonId, setSavingLessonId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      const [lessonsRes, inProgressRes, allProgressRes, reviewsRes, signsRes] =
+      const [lessonsRes, inProgressRes, allProgressRes, reviewsRes, savedLessonsRes, signsRes] =
         await Promise.all([
-          client.lessons(),
+          client.lessons({ limit: 50 }),
           client.progress({ status: "in_progress" }),
           client.progress(),
           client.reviews(),
+          client.savedLessons({ limit: 50 }).catch(() => ({ items: [], next_cursor: null })),
           client.signs({ limit: 50 }),
         ]);
 
@@ -57,6 +62,7 @@ export function LearnDashboard() {
         inProgress: inProgressRes.items,
         allProgress: allProgressRes.items,
         reviews: reviewsRes.items,
+        savedLessonIds: savedLessonsRes.items.map((l) => l.lesson_id),
         signsById,
       });
     } catch {
@@ -116,6 +122,44 @@ export function LearnDashboard() {
   const progressByLessonId = new Map(
     state.allProgress.map((p) => [p.lesson_id, p]),
   );
+  const savedSet = new Set(state.savedLessonIds);
+  const displayedLessons =
+    lessonFilter === "saved"
+      ? state.lessons.filter((l) => savedSet.has(l.lesson_id))
+      : state.lessons;
+
+  const handleToggleSaveLesson = async (lessonId: string) => {
+    if (savingLessonId) return;
+    setSavingLessonId(lessonId);
+    const isSaved = savedSet.has(lessonId);
+    try {
+      if (isSaved) {
+        await client.unsaveLesson(lessonId);
+        setState((prev) =>
+          prev.status === "ready"
+            ? {
+                ...prev,
+                savedLessonIds: prev.savedLessonIds.filter((id) => id !== lessonId),
+              }
+            : prev,
+        );
+      } else {
+        await client.saveLesson(lessonId);
+        setState((prev) =>
+          prev.status === "ready"
+            ? {
+                ...prev,
+                savedLessonIds: prev.savedLessonIds.includes(lessonId)
+                  ? prev.savedLessonIds
+                  : [...prev.savedLessonIds, lessonId],
+              }
+            : prev,
+        );
+      }
+    } finally {
+      setSavingLessonId(null);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -245,56 +289,107 @@ export function LearnDashboard() {
           aria-labelledby="pilot-lessons-heading"
           className="rounded-panel border border-border bg-surface p-6 shadow-sm"
         >
-          <div className="flex items-center gap-2">
-            <BookOpenCheck
-              className="h-5 w-5 text-primary"
-              aria-hidden="true"
-            />
-            <h2
-              id="pilot-lessons-heading"
-              className="text-[24px] font-semibold leading-[32px] text-ink"
-            >
-              Danh sách bài học Pilot
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <BookOpenCheck
+                className="h-5 w-5 text-primary"
+                aria-hidden="true"
+              />
+              <h2
+                id="pilot-lessons-heading"
+                className="text-[24px] font-semibold leading-[32px] text-ink"
+              >
+                Danh sách bài học Pilot
+              </h2>
+            </div>
+            <div className="inline-flex rounded-input border border-border bg-canvas p-1">
+              <button
+                type="button"
+                aria-pressed={lessonFilter === "all"}
+                onClick={() => setLessonFilter("all")}
+                className={`min-h-[36px] rounded-input px-3 py-1 text-xs font-semibold ${
+                  lessonFilter === "all"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-ink hover:bg-surface"
+                }`}
+              >
+                Tất cả ({state.lessons.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={lessonFilter === "saved"}
+                onClick={() => setLessonFilter("saved")}
+                className={`min-h-[36px] rounded-input px-3 py-1 text-xs font-semibold ${
+                  lessonFilter === "saved"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-ink hover:bg-surface"
+                }`}
+              >
+                Đã lưu ({state.savedLessonIds.length})
+              </button>
+            </div>
           </div>
 
-          <ul className="mt-4 divide-y divide-border">
-            {state.lessons.map((lesson) => {
-              const progress = progressByLessonId.get(lesson.lesson_id);
-              const statusLabel =
-                progress?.status === "completed"
-                  ? "Đã hoàn thành"
-                  : progress?.status === "in_progress"
-                    ? `Đang học (bước ${progress.current_position + 1})`
-                    : "Chưa bắt đầu";
+          {displayedLessons.length === 0 ? (
+            <div className="mt-4 rounded-input border border-border bg-canvas p-4 text-sm text-ink-muted">
+              Bạn chưa lưu bài học nào. Bấm “Lưu bài” ở bài học bất kỳ để đánh dấu.
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-border">
+              {displayedLessons.map((lesson) => {
+                const progress = progressByLessonId.get(lesson.lesson_id);
+                const isSaved = savedSet.has(lesson.lesson_id);
+                const statusLabel =
+                  progress?.status === "completed"
+                    ? "Đã hoàn thành"
+                    : progress?.status === "in_progress"
+                      ? `Đang học (bước ${progress.current_position + 1})`
+                      : "Chưa bắt đầu";
 
-              return (
-                <li
-                  key={lesson.lesson_id}
-                  className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-2 last:pb-0"
-                >
-                  <div>
-                    <h3 className="text-base font-semibold text-ink">
-                      {lesson.title}
-                    </h3>
-                    <p className="mt-0.5 text-sm text-ink-muted">
-                      Phiên bản v{lesson.revision} · {statusLabel}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/learn/${lesson.lesson_id}`}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
+                return (
+                  <li
+                    key={lesson.lesson_id}
+                    className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-2 last:pb-0"
                   >
-                    {progress?.status === "in_progress"
-                      ? "Tiếp tục"
-                      : progress?.status === "completed"
-                        ? "Học lại"
-                        : "Mở bài"}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+                    <div>
+                      <h3 className="text-base font-semibold text-ink">
+                        {lesson.title}
+                      </h3>
+                      <p className="mt-0.5 text-sm text-ink-muted">
+                        Phiên bản v{lesson.revision} · {statusLabel}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-pressed={isSaved}
+                        disabled={savingLessonId === lesson.lesson_id}
+                        onClick={() => void handleToggleSaveLesson(lesson.lesson_id)}
+                        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-input border px-3 py-2 text-sm font-semibold transition-colors ${
+                          isSaved
+                            ? "border-primary bg-canvas text-primary"
+                            : "border-border-strong bg-surface text-ink hover:bg-canvas"
+                        }`}
+                      >
+                        <Bookmark className="h-4 w-4" aria-hidden="true" />
+                        <span>{isSaved ? "Đã lưu" : "Lưu bài"}</span>
+                      </button>
+                      <Link
+                        href={`/learn/${lesson.lesson_id}`}
+                        className="inline-flex min-h-[44px] items-center justify-center rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
+                      >
+                        {progress?.status === "in_progress"
+                          ? "Tiếp tục"
+                          : progress?.status === "completed"
+                            ? "Học lại"
+                            : "Mở bài"}
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
     </div>

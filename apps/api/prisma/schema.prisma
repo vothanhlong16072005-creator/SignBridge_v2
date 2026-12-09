@@ -88,6 +88,8 @@ model User {
   attempts         Attempt[]
   progress         UserLessonProgress[]
   saved_signs      UserSavedSign[]
+  saved_lessons    UserSavedLesson[]
+  learning_profile UserLearningProfile?
   consents         UserConsent[]
   reverse_requests ReverseRequest[]
   reviews          ReviewState[]
@@ -206,6 +208,7 @@ model Lesson {
   id        String               @id @default(uuid()) @db.Uuid
   revisions LessonRevision[]
   progress  UserLessonProgress[]
+  saved_by  UserSavedLesson[]
 
   @@map("lessons")
 }
@@ -469,4 +472,30 @@ model RoomMember {
   @@id([room_id, user_id])
   @@index([user_id])
   @@map("room_members")
+}
+
+model UserSavedLesson {
+  user_id   String   @db.Uuid
+  lesson_id String   @db.Uuid
+  saved_at  DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lesson_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, lesson_id])
+  @@index([user_id, saved_at(sort: Desc), lesson_id])
+  @@map("user_saved_lessons")
+}
+
+model UserLearningProfile {
+  user_id          String   @id @db.Uuid
+  daily_goal_xp    Int      @default(30)
+  level            String   @default("beginner")
+  preferred_topics String[] @default([])
+  placement_score  Int?
+  updated_at       DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("user_learning_profiles")
 }

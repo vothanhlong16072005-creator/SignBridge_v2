@@ -33,6 +33,7 @@ function page<T>(items: readonly T[], request: Request) {
 interface MockAccount {
   attempts: Map<string, Attempt>;
   saved: Set<string>;
+  savedLessons: Set<string>;
   progress: Progress | null;
   consents: Map<string, {
     purpose: string; scope_key: string; granted: boolean; terms_version: string;
@@ -69,7 +70,7 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
     const existing = accounts.get(token);
     if (existing) return existing;
     const fresh: MockAccount = {
-      attempts: new Map(), saved: new Set(), progress: null, consents: new Map(), reverseRequests: new Map(),
+      attempts: new Map(), saved: new Set(), savedLessons: new Set(), progress: null, consents: new Map(), reverseRequests: new Map(),
     };
     accounts.set(token, fresh);
     return fresh;
@@ -168,6 +169,75 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
       if (!state) return unauthorized();
       if (typeof params.id === "string") state.saved.delete(params.id);
       return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(base + "/me/saved-lessons", ({ request }) => {
+      const state = account(request);
+      return state ? page(state.savedLessons.has(PILOT_LESSON_ID) ? [lesson] : [], request) : unauthorized();
+    }),
+    http.put(base + "/me/saved-lessons/:id", ({ request, params }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      if (params.id !== PILOT_LESSON_ID) return notFound();
+      state.savedLessons.add(params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete(base + "/me/saved-lessons/:id", ({ request, params }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      if (typeof params.id === "string") state.savedLessons.delete(params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(base + "/me/analytics", ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const all = [...state.attempts.values()];
+      const xpResult = replayAttempts(all);
+      const matched = all.filter(a => a.outcome === "matched").length;
+      const total = all.length;
+      const accuracy = total > 0 ? Math.round((matched / total) * 1000) / 10 : 0;
+      const byDay = new Map<string, { xp: number; attempts: number }>();
+      const byTopic = new Map<string, { total: number; matched: number }>();
+      for (const item of all) {
+        const day = item.occurred_at.slice(0, 10);
+        const dayStat = byDay.get(day) ?? { xp: 0, attempts: 0 };
+        dayStat.attempts += 1;
+        if (item.outcome === "matched") dayStat.xp += 10;
+        byDay.set(day, dayStat);
+        const sign = pilotSigns.find(s => s.id === item.sign_id);
+        const topic = sign?.topic ?? "general";
+        const tStat = byTopic.get(topic) ?? { total: 0, matched: 0 };
+        tStat.total += 1;
+        if (item.outcome === "matched") tStat.matched += 1;
+        byTopic.set(topic, tStat);
+      }
+      const daily_xp = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, ...v }));
+      const streak = daily_xp.length > 0 ? daily_xp.length : 0;
+      const topic_mastery = [...byTopic.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([topic, v]) => ({
+        topic, attempts: v.total, accuracy_percent: v.total > 0 ? Math.round((v.matched / v.total) * 1000) / 10 : 0,
+      }));
+      return HttpResponse.json({
+        current_streak_days: streak,
+        longest_streak_days: streak,
+        total_xp: xpResult.xp,
+        total_attempts: total,
+        matched_attempts: matched,
+        accuracy_percent: accuracy,
+        daily_xp,
+        topic_mastery,
+      });
+    }),
+    http.get(base + "/leaderboard", ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const meId = accountId(request);
+      const myXp = replayAttempts([...state.attempts.values()]).xp;
+      const peers = [
+        { user_id: meId, display_name: "Demo learner", total_xp: myXp, is_me: true },
+        { user_id: "3d51725d-915a-4b1f-9449-28151a680b03", display_name: "Learner Minh", total_xp: 120, is_me: false },
+      ].sort((a, b) => b.total_xp - a.total_xp || a.user_id.localeCompare(b.user_id));
+      const entries = peers.map((p, idx) => ({ ...p, rank: idx + 1 }));
+      const me = entries.find(e => e.is_me);
+      return HttpResponse.json({ entries, my_rank: me?.rank ?? null, my_total_xp: myXp });
     }),
     http.get(base + "/me/consents", ({ request }) => {
       const state = account(request);

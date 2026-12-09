@@ -29,6 +29,16 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
     await client.saveSign(sign_id);
     assert.equal((await client.savedSigns()).items.length, 1);
     assert.equal((await other.savedSigns()).items.length, 0);
+    await client.saveLesson(lesson.lesson_id);
+    assert.equal((await client.savedLessons()).items.length, 1);
+    assert.equal((await other.savedLessons()).items.length, 0);
+    await client.unsaveLesson(lesson.lesson_id);
+    assert.equal((await client.savedLessons()).items.length, 0);
+    const analytics = await client.analytics();
+    assert.equal(analytics.total_attempts, 1);
+    const board = await client.leaderboard();
+    assert.ok(board.entries.length >= 1);
+    assert.equal(board.my_total_xp, analytics.total_xp);
     const progress = { locked_revision: 1, current_position: 1, status: "in_progress" };
     await client.saveProgress(lesson.lesson_id, progress);
     assert.equal((await client.saveProgress(lesson.lesson_id, { ...progress, current_position: 0 })).current_position, 1);

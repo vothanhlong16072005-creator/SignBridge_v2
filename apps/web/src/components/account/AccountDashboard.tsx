@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
+  BarChart3,
   Bookmark,
   CheckCircle2,
+  Flame,
+  HelpCircle,
   LogIn,
   LogOut,
   RefreshCw,
   ShieldCheck,
+  Trophy,
 } from "lucide-react";
 import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
@@ -20,6 +24,8 @@ import { getOrCreateInstallationId } from "@/lib/storage/installation";
 type Profile = z.infer<typeof contracts.profile>;
 type Progress = z.infer<typeof contracts.progress>;
 type ConsentRecord = z.infer<typeof contracts.consent>;
+type LearnerAnalytics = z.infer<typeof contracts.learnerAnalytics>;
+type LeaderboardResult = z.infer<typeof contracts.leaderboardResult>;
 
 const ROLE_LABELS: Record<Profile["role"], string> = {
   learner: "Học viên",
@@ -66,6 +72,8 @@ type LoadState =
       profile: Profile;
       progressList: Progress[];
       savedCount: number;
+      analytics: LearnerAnalytics;
+      leaderboard: LeaderboardResult;
       consents: Record<ConsentPurpose, ConsentRecord>;
       installationId: string;
     }
@@ -148,11 +156,13 @@ export function AccountDashboard() {
     setState({ status: "loading" });
     const installationId = getOrCreateInstallationId();
     try {
-      const [profile, progressRes, savedRes, consentsList] = await Promise.all([
+      const [profile, progressRes, savedRes, consentsList, analytics, leaderboard] = await Promise.all([
         client.me(),
         client.progress(),
         client.savedSigns(),
         client.consents(installationId),
+        client.analytics(),
+        client.leaderboard(),
       ]);
 
       setState({
@@ -160,6 +170,8 @@ export function AccountDashboard() {
         profile,
         progressList: progressRes.items,
         savedCount: savedRes.items.length,
+        analytics,
+        leaderboard,
         consents: buildConsentMap(consentsList, installationId),
         installationId,
       });
@@ -542,6 +554,139 @@ export function AccountDashboard() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      {/* Real Learner Analytics & Streak */}
+      <section
+        aria-labelledby="analytics-heading"
+        className="rounded-panel border border-border bg-surface p-6 shadow-sm"
+      >
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-primary" aria-hidden="true" />
+          <h2
+            id="analytics-heading"
+            className="text-[24px] font-semibold leading-[32px] text-ink"
+          >
+            Thống kê học tập &amp; Chuỗi ngày
+          </h2>
+        </div>
+
+        <dl className="mt-4 grid gap-4 sm:grid-cols-4">
+          <div className="rounded-input border border-border bg-canvas p-4">
+            <dt className="flex items-center gap-1.5 text-sm text-ink-muted">
+              <Flame className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>Chuỗi hiện tại</span>
+            </dt>
+            <dd className="mt-1 text-[24px] font-semibold text-ink">
+              {state.analytics.current_streak_days} ngày
+            </dd>
+          </div>
+          <div className="rounded-input border border-border bg-canvas p-4">
+            <dt className="text-sm text-ink-muted">Tổng XP</dt>
+            <dd className="mt-1 text-[24px] font-semibold text-ink">
+              {state.analytics.total_xp} XP
+            </dd>
+          </div>
+          <div className="rounded-input border border-border bg-canvas p-4">
+            <dt className="text-sm text-ink-muted">Độ chính xác</dt>
+            <dd className="mt-1 text-[24px] font-semibold text-ink">
+              {state.analytics.accuracy_percent}%
+            </dd>
+          </div>
+          <div className="rounded-input border border-border bg-canvas p-4">
+            <dt className="text-sm text-ink-muted">Tổng lượt luyện</dt>
+            <dd className="mt-1 text-[24px] font-semibold text-ink">
+              {state.analytics.total_attempts}
+            </dd>
+          </div>
+        </dl>
+
+        {state.analytics.daily_xp.length > 0 ? (
+          <div className="mt-4 space-y-2">
+            <p className="text-sm font-medium text-ink-muted">XP theo ngày gần đây</p>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {state.analytics.daily_xp.slice(-7).map((entry) => (
+                <li
+                  key={entry.date}
+                  className="flex items-center justify-between rounded-input border border-border bg-canvas px-3 py-2 text-sm"
+                >
+                  <span className="text-ink-muted">{entry.date}</span>
+                  <span className="font-semibold text-ink">{entry.xp} XP</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </section>
+
+      {/* Real Leaderboard */}
+      <section
+        aria-labelledby="leaderboard-heading"
+        className="rounded-panel border border-border bg-surface p-6 shadow-sm"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2
+              id="leaderboard-heading"
+              className="text-[24px] font-semibold leading-[32px] text-ink"
+            >
+              Bảng xếp hạng học viên
+            </h2>
+          </div>
+          <span className="rounded-input bg-canvas px-3 py-1 text-sm font-semibold text-ink">
+            {state.leaderboard.my_rank ? `Hạng của bạn: #${state.leaderboard.my_rank}` : "Chưa xếp hạng"} · {state.leaderboard.my_total_xp} XP
+          </span>
+        </div>
+
+        {state.leaderboard.entries.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">
+            Chưa có dữ liệu XP trên bảng xếp hạng.
+          </p>
+        ) : (
+          <ol className="mt-4 divide-y divide-border">
+            {state.leaderboard.entries.map((entry) => (
+              <li
+                key={entry.user_id}
+                className={`flex items-center justify-between gap-4 py-3 ${
+                  entry.is_me ? "font-semibold text-primary" : "text-ink"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-canvas text-xs font-bold text-ink">
+                    #{entry.rank}
+                  </span>
+                  <span>
+                    {entry.display_name}
+                    {entry.is_me ? " (Bạn)" : ""}
+                  </span>
+                </div>
+                <span className="text-sm font-semibold">{entry.total_xp} XP</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {/* Help & Privacy Quick Links */}
+      <section
+        aria-label="Hỗ trợ và Chính sách"
+        className="flex flex-wrap gap-3 rounded-panel border border-border bg-surface p-5 shadow-sm"
+      >
+        <Link
+          href="/help"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-input border border-border-strong bg-canvas px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
+        >
+          <HelpCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+          <span>Hướng dẫn &amp; Câu hỏi thường gặp (/help)</span>
+        </Link>
+        <Link
+          href="/privacy"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-input border border-border-strong bg-canvas px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
+        >
+          <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+          <span>Chính sách quyền riêng tư (/privacy)</span>
+        </Link>
       </section>
 
       {/* 3 Independent Consent Switches */}
