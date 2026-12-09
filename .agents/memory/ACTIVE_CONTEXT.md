@@ -7,4 +7,4 @@ Sau mỗi milestone, cập nhật context bằng bằng chứng mới nhất, nh
 Đã thống nhất đặc tả Pilot trước scaffold: Firebase Auth cấp ID token, NestJS kiểm token và role trong PostgreSQL; Android dùng expo-sqlite và expo-file-system. API và schema đã bổ sung ngữ cảnh attempt, resume bài, từ đã lưu, consent, media/CMS và feedback. Mốc này cập nhật tài liệu.
 
 
-Wave 1 có hai worktree ngang cấp `signbridge-agent-a-w1` và `signbridge-agent-b-w1`. Mỗi agent mở đúng thư mục và kiểm tra tên nhánh trước khi sửa. [Bảng wave](../WAVE_BOARD.md)
+Wave 3 có hai worktree ngang cấp `signbridge-agent-a-w3` và `signbridge-agent-b-w3` (nhánh `agent-a/wave-3` và `agent-b/wave-3`). Mỗi agent mở đúng thư mục và kiểm tra tên nhánh trước khi sửa. [Bảng wave](../WAVE_BOARD.md)

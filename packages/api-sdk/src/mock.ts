@@ -4,7 +4,7 @@ import {
   mergeProgress, progressSchema, replayAttempts, type Attempt, type Progress,
 } from "@signbridge/shared-domain";
 import { MOCK_BASE_URL, MOCK_MODEL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
-import { id } from "./contracts.js";
+import { feedback as feedbackSchema, id, searchInput, studioComposeInput } from "./contracts.js";
 export { MOCK_BASE_URL, PILOT_LESSON_ID, PILOT_PACK_ID, pilotSigns } from "./fixtures.js";
 
 const lesson = { lesson_id: PILOT_LESSON_ID, title: "ASL Pilot", revision: 1, pack_id: PILOT_PACK_ID };
@@ -38,6 +38,10 @@ interface MockAccount {
     purpose: string; scope_key: string; granted: boolean; terms_version: string;
     granted_at: string | null; revoked_at: string | null; expires_at: string | null;
   }>;
+  reverseRequests: Map<string, {
+    candidateIds: string[];
+    feedback: string | null | undefined;
+  }>;
 }
 
 export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
@@ -48,7 +52,9 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
     if (!token) return undefined;
     const existing = accounts.get(token);
     if (existing) return existing;
-    const fresh: MockAccount = { attempts: new Map(), saved: new Set(), progress: null, consents: new Map() };
+    const fresh: MockAccount = {
+      attempts: new Map(), saved: new Set(), progress: null, consents: new Map(), reverseRequests: new Map(),
+    };
     accounts.set(token, fresh);
     return fresh;
   }
@@ -182,6 +188,82 @@ export function createMockHandlers(baseUrl = MOCK_BASE_URL) {
       };
       state.consents.set(key, record);
       return HttpResponse.json(record);
+    }),
+    http.post(base + "/reverse-search", async ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const consentRecord = state.consents.get("reverse_landmarks/account");
+      if (!consentRecord?.granted) {
+        return error(403, "CONSENT_REQUIRED", "Reverse search requires active reverse_landmarks consent");
+      }
+      const input = searchInput.safeParse(await request.json().catch(() => null));
+      if (!input.success) {
+        return error(422, "INVALID_LANDMARK_SHAPE", "Invalid landmark payload");
+      }
+      const request_id = globalThis.crypto.randomUUID();
+      if (input.data.landmarks.length < 2) {
+        state.reverseRequests.set(request_id, { candidateIds: [], feedback: undefined });
+        return HttpResponse.json({ request_id, status: "insufficient_signal", candidates: [] });
+      }
+      const scores = [0.92, 0.78, 0.65, 0.51, 0.42];
+      const candidates = pilotSigns.slice(0, 5).map((sign, index) => ({
+        sign_id: sign.id,
+        score: scores[index] ?? 0.4,
+      }));
+      state.reverseRequests.set(request_id, {
+        candidateIds: candidates.map(c => c.sign_id),
+        feedback: undefined,
+      });
+      return HttpResponse.json({ request_id, status: "matched", candidates });
+    }),
+    http.post(base + "/reverse-search/:id/feedback", async ({ request, params }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const input = feedbackSchema.safeParse(await request.json().catch(() => null));
+      if (!input.success) {
+        return error(422, "INVALID_FEEDBACK", "Invalid feedback payload");
+      }
+      const requestId = typeof params.id === "string" ? params.id : "";
+      const entry = state.reverseRequests.get(requestId);
+      if (!entry) return notFound();
+      const selected = input.data.selected_sign_id;
+      if (selected !== null && !entry.candidateIds.includes(selected)) {
+        return error(422, "INVALID_FEEDBACK", "Selected sign must be one of the returned candidates or null");
+      }
+      if (entry.feedback !== undefined) {
+        if (entry.feedback !== selected) {
+          return error(409, "FEEDBACK_CONFLICT", "Feedback was already submitted with a different choice");
+        }
+        return HttpResponse.json({ selected_sign_id: selected }, { status: 200 });
+      }
+      entry.feedback = selected;
+      return HttpResponse.json({ selected_sign_id: selected }, { status: 201 });
+    }),
+    http.post(base + "/studio/compose", async ({ request }) => {
+      const state = account(request);
+      if (!state) return unauthorized();
+      const input = studioComposeInput.safeParse(await request.json().catch(() => null));
+      if (!input.success) {
+        return error(422, "INVALID_STUDIO_INPUT", "Invalid studio tokens");
+      }
+      const tokens = input.data.tokens;
+      const mapped = tokens.map(token => {
+        const lower = token.toLowerCase();
+        if (lower === "not" || lower === "no" || lower === "khong") return "không";
+        const found = pilotSigns.find(sign => sign.gloss.toLowerCase() === lower);
+        return found ? found.meaning_vi : token;
+      });
+      const sentence = input.data.locale === "en"
+        ? tokens.map(t => t.toLowerCase()).join(" ")
+        : mapped.join(" ");
+      return HttpResponse.json({
+        request_id: globalThis.crypto.randomUUID(),
+        status: "ok",
+        sentence,
+        tokens,
+        fallback_reason: null,
+        model_version: "mock-studio-v1",
+      });
     }),
   ];
 }

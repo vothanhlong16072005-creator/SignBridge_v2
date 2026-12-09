@@ -67,6 +67,19 @@ export const review = z.object({ sign_id: id, skill: skillSchema, due_at: z.iso.
 export const searchInput = z.object({ model_version: z.string().min(1), schema_version: z.string().min(1), landmarks: z.array(z.array(z.tuple([z.number(),z.number(),z.number()]))).max(300) });
 export const searchResult = z.object({ request_id: id, status: z.enum(["matched","insufficient_signal"]), candidates: z.array(z.object({ sign_id: id, score: z.number().min(0).max(1) })).max(5) });
 export const feedback = z.object({ selected_sign_id: id.nullable() });
+export const studioComposeInput = z.object({
+  tokens: z.array(z.string().trim().min(1)).min(1).max(64),
+  locale: z.enum(["vi", "en"]).default("vi"),
+  preserve_negation: z.boolean().optional(),
+});
+export const studioComposeResult = z.object({
+  request_id: id,
+  status: z.enum(["ok", "fallback"]),
+  sentence: z.string().nullable(),
+  tokens: z.array(z.string()),
+  fallback_reason: z.string().nullable().optional(),
+  model_version: z.string().nullable().optional(),
+});
 export const versionResult = z.object({ id, revision });
 export const errorEnvelope = z.object({
   error: z.object({

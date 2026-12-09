@@ -52,6 +52,29 @@ test("SDK drives the Wave 1 lesson against MSW with account isolation and confli
       id: pilotSigns[0].id, gloss: "apple", meaning_vi: "táo", topic: "food", status: "draft", revision: 1,
       last_edited_by: "11111111-1111-4111-8111-111111111111", media: [],
     }));
+    const validLandmarks = [
+      [[0.1, 0.2, 0.0], [0.2, 0.3, 0.0]],
+      [[0.15, 0.25, 0.0], [0.25, 0.35, 0.0]],
+    ];
+    await assert.rejects(
+      client.reverseSearch({ model_version: "stgcn-v1", schema_version: "holistic-543", landmarks: validLandmarks }),
+      { status: 403, code: "CONSENT_REQUIRED" },
+    );
+    await client.setConsent("reverse_landmarks", { scope_key: "account", granted: true, terms_version: "v1" });
+    const insuff = await client.reverseSearch({ model_version: "stgcn-v1", schema_version: "holistic-543", landmarks: [validLandmarks[0]] });
+    assert.equal(insuff.status, "insufficient_signal");
+    assert.deepEqual(insuff.candidates, []);
+    const matched = await client.reverseSearch({ model_version: "stgcn-v1", schema_version: "holistic-543", landmarks: validLandmarks });
+    assert.equal(matched.status, "matched");
+    assert.equal(matched.candidates.length, 5);
+    const chosen = matched.candidates[0].sign_id;
+    assert.deepEqual(await client.feedback(matched.request_id, chosen), { selected_sign_id: chosen });
+    assert.deepEqual(await client.feedback(matched.request_id, chosen), { selected_sign_id: chosen });
+    await assert.rejects(client.feedback(matched.request_id, null), { status: 409, code: "FEEDBACK_CONFLICT" });
+    await assert.rejects(other.feedback(matched.request_id, chosen), { status: 404 });
+    const composed = await client.studioCompose({ tokens: ["NOT", "WATER"], locale: "vi", preserve_negation: true });
+    assert.equal(composed.status, "ok");
+    assert.ok(composed.sentence?.includes("không"));
   } finally {
     server.close();
   }
