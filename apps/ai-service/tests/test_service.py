@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import compose
+from fingerspelling import SPELLING_BUNDLE, SPELLING_MODEL_VERSION
 from service import app, MODEL_VERSION, SCHEMA_VERSION
 from reverse_runtime import BUNDLE
 
@@ -77,3 +78,27 @@ def test_timeout_missing_key_and_invalid_input(client, monkeypatch):
     result = client.post(url, json=body).json()
     assert (result["fallback_reason"], result["tokens"], result["sentence"]) == ("timeout", ["WAIT"], None)
     assert client.post(url, json={"tokens": []}).status_code == 422
+
+
+def test_fingerspelling_endpoint_and_privacy(client, caplog):
+    golden = json.loads((SPELLING_BUNDLE / "golden.json").read_bytes())
+    case = golden["cases"][1]  # double-letter-anna
+    frames = []
+    for sparse in case["sparse_right_hand_frames"]:
+        dense = [[0.0, 0.0, 0.0] for _ in range(543)]
+        for idx, pt in sparse:
+            dense[idx] = pt
+        frames.append(dense)
+    body = {"schema_version": SCHEMA_VERSION, "model_version": SPELLING_MODEL_VERSION, "landmarks": frames}
+    matched = client.post("/internal/fingerspelling", json=body)
+    assert matched.status_code == 200
+    assert matched.json()["status"] == "matched"
+    assert matched.json()["text"] == "ANNA"
+
+    weak = client.post("/internal/fingerspelling", json={**body, "landmarks": [[[0, 0, 0]] * 543, [[0, 0, 0]] * 543]})
+    assert weak.status_code == 200
+    assert weak.json()["status"] == "insufficient_signal"
+
+    bad = client.post("/internal/fingerspelling", json={**body, "landmarks": [[[0.987654321, 0]]]})
+    assert bad.status_code == 422
+    assert "0.987654321" not in bad.text + caplog.text
