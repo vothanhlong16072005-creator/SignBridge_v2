@@ -11,6 +11,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "catalog:seed": "tsx prisma/seed-catalog.ts",
     "pack:build": "tsx src/packs/pack-cli.ts build",
     "pack:register-model": "tsx src/packs/pack-cli.ts register-model"
   },

@@ -15,6 +15,7 @@ import { LessonsController } from "./lessons/lessons.controller.js";
 import { MeController } from "./me/me.controller.js";
 import { MeService } from "./me/me.service.js";
 import { ConsentsService } from "./me/consents.service.js";
+import { MediaController } from "./media/media.controller.js";
 import { PacksController } from "./packs/packs.controller.js";
 import { PacksService } from "./packs/packs.service.js";
 import { RoomsController } from "./rooms/rooms.controller.js";
@@ -36,6 +37,7 @@ import { StudioController } from "./studio/studio.controller.js";
     StudioController,
     RoomsController,
     FingerspellingController,
+    MediaController,
     HealthController,
   ],
   providers: [

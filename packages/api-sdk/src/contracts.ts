@@ -29,6 +29,7 @@ export const asset = mediaInput.omit({ expected_revision: true }).extend({
   id, sign_id: id, revoked_at: z.string().nullable(),
   revoke_reason: z.string().nullable().optional(),
   revision: revision.optional(),
+  url: z.string().nullable().optional(),
 });
 export const signDetail = signSummary.extend({
   content_revision: revision, instructions_vi: z.string(),

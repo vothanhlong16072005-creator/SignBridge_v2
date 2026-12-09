@@ -26,6 +26,7 @@ import { ApiError, contracts } from "@signbridge/api-sdk";
 import pilotGolden from "@signbridge/ml-contract/fixtures/pilot-golden.json";
 import { useApi } from "@/components/providers/ApiProvider";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import { resolvePlaybackUrl } from "@/lib/media-url";
 import {
   formatRecordingTimer,
   stopMediaStreamTracks,
@@ -110,7 +111,7 @@ export function ReverseSearchPanel({
   requestStream,
   captureLandmarksProvider,
 }: ReverseSearchPanelProps) {
-  const { client } = useApi();
+  const { client, apiBaseUrl } = useApi();
   const [stage, setStage] = useState<PanelStage>({ status: "checking_consent" });
   const [grantingConsent, setGrantingConsent] = useState(false);
   const [requestingCamera, setRequestingCamera] = useState(false);
@@ -963,7 +964,7 @@ export function ReverseSearchPanel({
                           title={candidate.sign.meaning_vi}
                           gloss={candidate.sign.gloss}
                           meaningVi={candidate.sign.meaning_vi}
-                          videoUrl={primaryVideo ? primaryVideo.object_key : null}
+                          videoUrl={resolvePlaybackUrl(primaryVideo, apiBaseUrl)}
                           posterUrl={candidate.sign.poster_url}
                         />
                       </div>

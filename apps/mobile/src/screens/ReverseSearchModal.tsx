@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { useMobile } from "@/app/MobileContext";
+import { resolveMobilePlaybackUrl } from "@/lib/media-url";
 import {
   bindCameraAppStateCleanup,
   createOfflineVisionController,
@@ -51,7 +52,7 @@ export function ReverseSearchModal({
   onClose: () => void;
   onSelectSignDetail: (signId: string) => void;
 }) {
-  const { client, isOnline } = useMobile();
+  const { apiBaseUrl, client, isOnline } = useMobile();
   const [stage, setStage] = useState<ModalStage>({ status: "checking" });
   const [cameraActive, setCameraActive] = useState(false);
   const [previewFps, setPreviewFps] = useState(0);
@@ -494,7 +495,7 @@ export function ReverseSearchModal({
                     <VideoPlayerBox
                       gloss={cand.sign.gloss}
                       meaningVi={cand.sign.meaning_vi}
-                      videoUri={primaryVideo?.object_key ?? null}
+                      videoUri={resolveMobilePlaybackUrl(primaryVideo, apiBaseUrl)}
                       offlineLabel="Video đối chiếu"
                     />
                     <View style={styles.actionRow}>

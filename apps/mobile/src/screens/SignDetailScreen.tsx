@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useMobile } from "@/app/MobileContext";
+import { resolveMobilePlaybackUrl } from "@/lib/media-url";
 import { VideoPlayerBox } from "@/screens/VideoPlayerBox";
 import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
 
@@ -17,7 +18,7 @@ export function SignDetailScreen({
   onBackToResults: () => void;
   onPracticeSign: (sign: SignDetail) => void;
 }) {
-  const { activeUid, client, repo, isOnline } = useMobile();
+  const { activeUid, apiBaseUrl, client, repo, isOnline } = useMobile();
   const [sign, setSign] = useState<SignDetail | null>(null);
   const [localVideoUri, setLocalVideoUri] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -105,7 +106,7 @@ export function SignDetailScreen({
       <VideoPlayerBox
         gloss={sign.gloss}
         meaningVi={sign.meaning_vi}
-        videoUri={localVideoUri ?? primaryVideo?.object_key ?? null}
+        videoUri={localVideoUri ?? resolveMobilePlaybackUrl(primaryVideo, apiBaseUrl)}
       />
 
       <View style={styles.card}>

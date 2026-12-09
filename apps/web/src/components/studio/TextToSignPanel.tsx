@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import { resolvePlaybackUrl } from "@/lib/media-url";
 import {
   matchTextToCatalog,
   type TextToSignItem,
@@ -15,7 +16,7 @@ type SignSummary = z.infer<typeof contracts.signSummary>;
 type SignDetail = z.infer<typeof contracts.signDetail>;
 
 export function TextToSignPanel() {
-  const { client } = useApi();
+  const { client, apiBaseUrl } = useApi();
   const [catalog, setCatalog] = useState<SignSummary[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -291,7 +292,7 @@ export function TextToSignPanel() {
                   title={currentMatch.matchedSign.meaning_vi}
                   gloss={currentMatch.matchedSign.gloss}
                   meaningVi={currentMatch.matchedSign.meaning_vi}
-                  videoUrl={primaryVideo ? primaryVideo.object_key : null}
+                  videoUrl={resolvePlaybackUrl(primaryVideo, apiBaseUrl)}
                   posterUrl={currentMatch.matchedSign.poster_url}
                 />
               </div>

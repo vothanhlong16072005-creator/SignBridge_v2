@@ -14,6 +14,7 @@ import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
 import { PracticeCameraPanel } from "@/components/practice/PracticeCameraPanel";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import { resolvePlaybackUrl } from "@/lib/media-url";
 
 type SignDetail = z.infer<typeof contracts.signDetail>;
 
@@ -31,7 +32,7 @@ const CONFUSABLE_NOTES: Record<string, string> = {
 };
 
 export function SignDetailView({ signId }: { signId: string }) {
-  const { client } = useApi();
+  const { client, apiBaseUrl } = useApi();
   const [state, setState] = useState<DetailState>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
@@ -131,7 +132,7 @@ export function SignDetailView({ signId }: { signId: string }) {
             title={sign.meaning_vi}
             gloss={sign.gloss}
             meaningVi={sign.meaning_vi}
-            videoUrl={primaryVideo ? primaryVideo.object_key : null}
+            videoUrl={resolvePlaybackUrl(primaryVideo, apiBaseUrl)}
             posterUrl={sign.poster_url}
           />
         </div>

@@ -34,6 +34,7 @@ export interface MobileContextValue {
   isOnline: boolean;
   setIsOnline: (online: boolean) => void;
   installationId: string;
+  apiBaseUrl: string;
   client: SignBridgeMobileClient;
   repo: OfflineRepository;
   packFs: PackFileSystem;
@@ -192,6 +193,7 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       isOnline,
       setIsOnline,
       installationId,
+      apiBaseUrl: env.apiBaseUrl,
       client,
       repo,
       packFs,
@@ -207,6 +209,7 @@ export function MobileProvider({ children }: { children: ReactNode }) {
     authError,
     client,
     downloadPack,
+    env.apiBaseUrl,
     env.useMockApi,
     installationId,
     isOnline,

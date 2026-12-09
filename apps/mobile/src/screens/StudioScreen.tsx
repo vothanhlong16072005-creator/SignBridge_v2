@@ -38,6 +38,7 @@ import {
   type TokenStabilizerState,
 } from "@/inference/token-stabilizer";
 import { VideoPlayerBox } from "@/screens/VideoPlayerBox";
+import { resolveMobilePlaybackUrl } from "@/lib/media-url";
 import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
 import { SignBridgeVisionView } from "../../modules/signbridge-vision/src";
 
@@ -50,7 +51,7 @@ export function StudioScreen({
 }: {
   onOpenLiveRoom?: () => void;
 } = {}) {
-  const { activeUid, client, repo, isOnline } = useMobile();
+  const { activeUid, apiBaseUrl, client, repo, isOnline } = useMobile();
   const [mode, setMode] = useState<StudioMode>("sign-to-sentence");
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraBusy, setCameraBusy] = useState(false);
@@ -757,8 +758,7 @@ export function StudioScreen({
                     meaningVi={currentMatch.matchedSign.meaning_vi}
                     videoUri={
                       currentLocalVideo ??
-                      currentRemoteVideo?.object_key ??
-                      null
+                      resolveMobilePlaybackUrl(currentRemoteVideo, apiBaseUrl)
                     }
                     offlineLabel="Catalog Studio"
                   />

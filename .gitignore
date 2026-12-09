@@ -15,5 +15,6 @@ local.properties
 *.onnx
 *.tflite
 *.mp4
+apps/api/storage/
 *serviceAccount*.json
 google-services.json

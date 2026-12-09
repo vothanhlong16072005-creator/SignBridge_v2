@@ -23,18 +23,27 @@ export const publicSignSelection = {
 type PublicSign = Prisma.SignGetPayload<{ select: typeof publicSignSelection }>;
 type PublicMedia = Prisma.SignRevisionMediaGetPayload<{ include: typeof publicMedia.include }>;
 
-export function mediaUrl(objectKey: string): string | null {
+export function mediaUrl(objectKey: string, assetId?: string): string | null {
   if (/^https?:\/\//i.test(objectKey)) return objectKey;
-  const base = readConfig().MEDIA_BASE_URL;
+  const config = readConfig();
+  const base = config.MEDIA_BASE_URL;
   const segments = objectKey.split("/");
-  if (!base || segments.some(segment => !segment || segment === "." || segment === "..")) return null;
-  return base.replace(/\/$/, "") + "/" + segments.map(encodeURIComponent).join("/");
+  if (segments.some(segment => !segment || segment === "." || segment === "..")) return null;
+  if (base) {
+    return base.replace(/\/$/, "") + "/" + segments.map(encodeURIComponent).join("/");
+  }
+  if (config.MEDIA_OBJECT_ROOT && assetId) {
+    return `/api/v1/media/${encodeURIComponent(assetId)}`;
+  }
+  return null;
 }
 
 export function toMedia({ asset, kind, variant_label, is_primary }: PublicMedia) {
+  const url = mediaUrl(asset.object_key, asset.id);
   return {
     id: asset.id, sign_id: asset.sign_id, kind, variant_label, is_primary,
     object_key: asset.object_key, source: asset.source, rights_scope: asset.rights_scope, revoked_at: null,
+    ...(url !== null && { url }),
   };
 }
 

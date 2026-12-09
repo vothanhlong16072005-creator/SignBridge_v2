@@ -19,6 +19,7 @@ import {
   createOfflineVisionController,
 } from "@/inference/offline-vision";
 import { createUuidV4 } from "@/lib/utils/uuid";
+import { resolveMobilePlaybackUrl } from "@/lib/media-url";
 import { VideoPlayerBox } from "@/screens/VideoPlayerBox";
 import { COLORS, RADII, SPACING, TOUCH_TARGET, TYPOGRAPHY } from "@/styles/tokens";
 import { SignBridgeVisionView } from "../../modules/signbridge-vision/src";
@@ -64,7 +65,7 @@ export function LessonScreen({
   standaloneSign?: SignDetail | null;
   onExit: () => void;
 }) {
-  const { activeUid, client, repo, isOnline, syncOutboxNow } = useMobile();
+  const { activeUid, apiBaseUrl, client, repo, isOnline, syncOutboxNow } = useMobile();
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
 
@@ -536,7 +537,7 @@ export function LessonScreen({
   const primaryRemoteVideo = activeSign.media.find(
     (m) => m.kind === "video" && m.is_primary && !m.revoked_at,
   );
-  const videoUri = localVideoUri ?? primaryRemoteVideo?.object_key ?? null;
+  const videoUri = localVideoUri ?? resolveMobilePlaybackUrl(primaryRemoteVideo, apiBaseUrl);
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
