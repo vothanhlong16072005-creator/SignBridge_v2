@@ -1,6 +1,6 @@
 # SignBridge v2 — Báo cáo Sẵn sàng Beta (Waves 0–4)
 
-**Nhánh kiểm chứng:** `feat/wave-4` (dựa trên `main` `0e52f55`)  
+**Nhánh kiểm chứng:** `main` (tích hợp từ `feat/wave-4`, dựa trên `0e52f55`)  
 **Ngày cập nhật:** 2026-12-09
 
 ## 1. Tổng quan kiến trúc & tính năng đã hoàn tất (Wave 0 → Wave 4)
@@ -31,13 +31,15 @@
 - `apps/web`: `typecheck` PASS, `vitest run` **14 files / 51 tests PASS**, `next build` **11 routes** PASS.
 - `apps/mobile`: `typecheck` PASS, `vitest run` **7 files / 23 tests PASS**, `expo export --platform android` bundle `3.93 MB` PASS.
 - **Wave 4 E2E thật (`PostgreSQL 16` + `uvicorn ai-service` + `NestJS api` + `@signbridge/api-sdk` + `ws` thật):** `healthz` ok, `readyz` ok, Host tạo phòng -> Guest vào bằng mã mời -> `ice-servers` trả `Cache-Control: no-store` kèm TURN HMAC -> WS relay `offer` & `leave` bằng vé dùng 1 lần -> `POST /fingerspelling` giải mã đúng `"ANNA"` và `"JAZZ"`.
+- **Docker Container `infra/ai-service.Dockerfile` (đã đóng gói `asl-fs-en-v1` + `asl-practice-popsign-1`):** `docker build` + smoke test container thật qua `GET /healthz` (`200 {"status":"ok"}`) và `POST /internal/fingerspelling` (`200 matched "ANNA"`): **PASS**.
+- **Android Gradle / Kotlin (`expo prebuild` + `JAVA_HOME=jdk-20` + `ANDROID_HOME`):** `.\gradlew.bat :signbridge-vision:testDebugUnitTest :signbridge-vision:assembleDebug :app:compileDebugKotlin --no-daemon` đạt **`BUILD SUCCESSFUL in 2m 22s` (246 tasks)** sau bản vá 543-landmark ở Gate 3.
 
 ## 4. Hạng mục hoãn có điều kiện & việc cần đo thực địa trước Public Beta
 
-1. **Thiết bị Galaxy S23 vật lý & gọi Web ↔ S23 thật:** **chưa đo** (chưa cắm S23 vật lý qua `adb`; cần `expo prebuild --platform android`, chạy Gradle build sau patch 543-landmark và đo latency/FPS/nhiệt/pin/cuộc gọi WebRTC qua mạng thật + coturn tại [S23_FIELD_VERIFICATION.md](../apps/mobile/S23_FIELD_VERIFICATION.md)).
+1. **Thiết bị Galaxy S23 vật lý & gọi Web ↔ S23 thật:** **chưa đo** (chưa cắm S23 vật lý qua `adb`; cần cài Dev Build lên máy và đo latency/FPS/nhiệt/pin/cuộc gọi WebRTC qua mạng thật + coturn theo [S23_FIELD_VERIFICATION.md](../apps/mobile/S23_FIELD_VERIFICATION.md)).
 2. **Độ chính xác AI trên người ký thật:**
    - Practice (`asl-practice-popsign-1`): giữ `deployment_scope: "runtime_parity_only"` (`macro-F1 = 0,8189 < 0,85`, `false accept = 2,60%`).
    - Reverse Search: `pilot_webcam_measured: false` (chưa đo recall@5 webcam người ký Pilot).
    - Fingerspelling (`asl-fs-en-v1`): `real_signer_measured: false`, `deployment_scope: "runtime_parity_only"` (CER tổng hợp trên bộ golden `0,0` nhưng cần đo trên tên mới từ người ký thật tách danh tính).
-3. **Vận hành & Rollback:** xem quy trình chuẩn tại [ROLLBACK_RUNBOOK.md](../infra/ROLLBACK_RUNBOOK.md) và cấu hình TURN tại [turnserver.conf.example](../infra/coturn/turnserver.conf.example).
+3. **Vận hành & Rollback:** xem hướng dẫn chạy toàn bộ chế độ tại [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md), quy trình khôi phục tại [ROLLBACK_RUNBOOK.md](../infra/ROLLBACK_RUNBOOK.md) và cấu hình TURN tại [turnserver.conf.example](../infra/coturn/turnserver.conf.example).
 

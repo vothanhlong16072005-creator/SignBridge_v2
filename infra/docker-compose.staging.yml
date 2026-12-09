@@ -37,6 +37,15 @@ services:
       MODEL_ARTIFACT_ROOT: /srv/models
       AI_SERVICE_URL: http://ai-service:8001
       AI_TIMEOUT_MS: ${STAGING_AI_TIMEOUT_MS:-5000}
+      STUN_URLS: ${STAGING_STUN_URLS:-stun:stun.l.google.com:19302}
+      TURN_URLS: ${STAGING_TURN_URLS:-}
+      TURN_SHARED_SECRET: ${STAGING_TURN_SHARED_SECRET:-}
+      SIGNALING_PUBLIC_BASE_URL: ${STAGING_SIGNALING_PUBLIC_BASE_URL:-}
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3001/api/v1/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 3s
+      retries: 10
     volumes:
       - ../ml-studio/artifacts:/srv/models:ro
     secrets:

@@ -4,9 +4,15 @@
 !apps/ai-service/requirements.txt
 !apps/ai-service/*.py
 !ml-studio/
+!ml-studio/bundle.py
+!ml-studio/fingerspelling.py
 !ml-studio/reverse_runtime.py
 !ml-studio/artifacts/
 !ml-studio/artifacts/asl-practice-popsign-1/
 !ml-studio/artifacts/asl-practice-popsign-1/manifest-onnx.json
 !ml-studio/artifacts/asl-practice-popsign-1/practice.onnx
 !ml-studio/artifacts/asl-practice-popsign-1/labels.json
+!ml-studio/artifacts/asl-fs-en-v1/
+!ml-studio/artifacts/asl-fs-en-v1/manifest-onnx.json
+!ml-studio/artifacts/asl-fs-en-v1/spelling.onnx
+!ml-studio/artifacts/asl-fs-en-v1/labels.json

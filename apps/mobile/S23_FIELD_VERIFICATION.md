@@ -16,6 +16,7 @@
 | Gate 2: Tắt máy bay -> Sync Worker -> kiểm tra `apps/web` (tắt MSW mock) khớp đúng 1 lượt | 1 lượt, không nhân đôi XP | Đã kiểm chứng tự động qua `test/offline-to-web-sync.test.ts` (API mock); trên thiết bị + API thật: chưa đo |
 | Wave 3: Tra ngược ký hiệu (consent + CameraX `stopAndExtractLandmarks` + top-5 + feedback chủ động) khi có mạng | Hoàn tất với API thật | chưa đo |
 | Wave 3: Studio trên S23 (Camera trên, dải token dưới, `POST /studio/compose` + fallback + Văn bản → Video) | Hoàn tất với API thật | chưa đo |
+| Wave 4: Phòng 1-1 (`LiveRoomScreen`) & Đánh vần (`FS:` qua `asl-fs-en-v1`) khi gọi Web ↔ S23 thật | Hoàn tất với API/coturn thật | chưa đo |
 
 ## 2. Cấu hình & SHA Artifact đã kiểm chứng trên build/test cục bộ
 - **Android toolchain (`apps/mobile/android-toolchain.properties`):** `compileSdk=36`, `targetSdk=36`, `buildToolsVersion=36.0.0`, `javaVersion=17` (compiled with JDK 20, target JVM 17).
@@ -29,9 +30,9 @@
   - `practice.tflite` SHA-256: `aed61aa158e2f3738da285e82fd2529c1b2180ffb1b1c12838049037e954053b` (574.768 bytes)
   - `labels.json` SHA-256: `aad1c1ce8979c4ab716baf446e5645803e272b28749880cc8d6b4053ab03996a` (72 bytes)
   - `golden_fixtures.json` SHA-256: `2bda6758320d46dc0804ff6abdfbc49d2bb1ad1fc9e5ad876b997cb7a283db7d` (369.110 bytes)
-- **Kiểm chứng Kotlin/Gradle Wave 3 (mới chạy sau cập nhật `SignBridgeVisionModule.stopAndExtractLandmarks`):**
-  - Lệnh: `.\gradlew.bat :signbridge-vision:testDebugUnitTest :signbridge-vision:assembleDebug :app:compileDebugKotlin --no-daemon` (với `JAVA_HOME=C:\Program Files\Java\jdk-20`)
-  - Kết quả: `BUILD SUCCESSFUL in 3m 53s` (246 actionable tasks: 246 executed; bao gồm `LandmarkPreprocessorTest` đối chiếu 4 case trong `golden_fixtures.json` và biên dịch Kotlin cho cả `:signbridge-vision` và `:app`).
+- **Kiểm chứng Kotlin/Gradle Wave 4 (sau bản vá 543-landmark ở Gate 3 & cập nhật `feat/wave-4`):**
+  - Lệnh: `pnpm --filter ./apps/mobile exec expo prebuild --platform android --no-install` và `.\gradlew.bat :signbridge-vision:testDebugUnitTest :signbridge-vision:assembleDebug :app:compileDebugKotlin --no-daemon` (với `JAVA_HOME=C:\Program Files\Java\jdk-20`, `ANDROID_HOME=D:\download\androi\sdk`).
+  - Kết quả: `BUILD SUCCESSFUL in 2m 22s` (`246 actionable tasks: 246 executed`; bao gồm `LandmarkPreprocessorTest` và biên dịch Kotlin cho `:signbridge-vision` và `:app`).
 
 ## 3. Lệnh tái hiện khi cắm Galaxy S23 thật qua USB
 ```powershell
