@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Sparkles,
   UserCircle,
+  Video,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -31,6 +32,7 @@ export const SHELL_NAV_ITEMS: readonly NavItem[] = [
   },
   { href: "/review", label: "Ôn tập", icon: RotateCcw, matchPrefix: "/review" },
   { href: "/studio", label: "Studio", icon: Sparkles, matchPrefix: "/studio" },
+  { href: "/room", label: "Phòng 1-1", icon: Video, matchPrefix: "/room" },
   { href: "/account", label: "Hồ sơ", icon: UserCircle, matchPrefix: "/account" },
 ];
 

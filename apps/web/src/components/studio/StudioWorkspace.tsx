@@ -22,6 +22,7 @@ import {
   Video,
   Volume2,
 } from "lucide-react";
+import { ApiError, contracts } from "@signbridge/api-sdk";
 import pilotGolden from "@signbridge/ml-contract/fixtures/pilot-golden.json";
 import { useApi } from "@/components/providers/ApiProvider";
 import { expandSparseFrame } from "@/lib/inference/golden-runner";
@@ -74,6 +75,7 @@ export interface StudioWorkspaceProps {
     gloss: string;
     confidence: number;
   } | null>;
+  captureHolistic543Provider?: () => [number, number, number][][];
   pauseThresholdMs?: number;
   releaseWindowMs?: number;
 }
@@ -85,11 +87,27 @@ function defaultFrames(): readonly HolisticFrame[] {
   return sparseFrames.map(expandSparseFrame);
 }
 
+function defaultHolistic543Frames(): [number, number, number][][] {
+  const sparseFrames = pilotGolden.frames as unknown as ReadonlyArray<
+    readonly (readonly [number, readonly [number, number, number]])[]
+  >;
+  return sparseFrames.map((sparse) => {
+    const dense = Array.from({ length: contracts.REVERSE_SEARCH_LANDMARKS_PER_FRAME }, (): [number, number, number] => [0, 0, 0]);
+    for (const [index, point] of sparse) {
+      if (index >= 0 && index < dense.length) {
+        dense[index] = [point[0], point[1], point[2]];
+      }
+    }
+    return dense;
+  });
+}
+
 export function StudioWorkspace({
   requestStream,
   inferenceClientFactory,
   captureFramesProvider,
   capturePredictionProvider,
+  captureHolistic543Provider,
   pauseThresholdMs = DEFAULT_STABILIZER_CONFIG.pauseThresholdMs,
   releaseWindowMs = DEFAULT_STABILIZER_CONFIG.releaseWindowMs,
 }: StudioWorkspaceProps = {}) {
@@ -277,6 +295,57 @@ export function StudioWorkspace({
       } else {
         setCameraNotice(
           "Chưa thấy rõ ký hiệu trong lượt vừa rồi. Thử ký lại hoặc thêm token thủ công.",
+        );
+      }
+    } finally {
+      if (mountedRef.current && streamRef.current) {
+        setCameraStatus("ready");
+      }
+    }
+  };
+
+  const handleCaptureFingerspelling = async () => {
+    if (cameraStatus !== "ready") return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setCameraNotice(
+        "Cần kết nối mạng để đánh vần bằng mô hình server. Bạn vẫn có thể thêm token FS: thủ công.",
+      );
+      return;
+    }
+    setCameraStatus("capturing");
+    try {
+      const landmarks = captureHolistic543Provider
+        ? captureHolistic543Provider()
+        : defaultHolistic543Frames();
+      const result = await client.fingerspelling({
+        model_version: contracts.SPELLING_MODEL_VERSION,
+        schema_version: contracts.REVERSE_SEARCH_SCHEMA_VERSION,
+        landmarks,
+      });
+      if (!mountedRef.current) return;
+      if (result.status === "matched" && result.text.trim()) {
+        const fsToken = `FS:${result.text.trim().toUpperCase()}`;
+        setStabilizer((prev) => ({
+          ...insertToken(prev, fsToken, undefined, stabilizerConfig),
+          provisional: null,
+        }));
+        setCameraNotice(
+          `Đã nhận dạng đánh vần ${fsToken} (${Math.round(result.confidence * 100)}%).`,
+        );
+      } else {
+        setCameraNotice(
+          "Chưa đủ tín hiệu bàn tay để giải mã chữ cái. Thử đánh vần chậm lại hoặc nhập FS: thủ công.",
+        );
+      }
+    } catch (err) {
+      if (!mountedRef.current) return;
+      if (err instanceof ApiError && err.code === "CONSENT_REQUIRED") {
+        setCameraNotice(
+          "Cần bật quyền gửi tọa độ landmark trong Từ điển tra ngược hoặc Hồ sơ để dùng đánh vần CTC.",
+        );
+      } else {
+        setCameraNotice(
+          "Không thể kết nối dịch vụ đánh vần lúc này. Bạn vẫn có thể nhập FS: thủ công.",
         );
       }
     } finally {
@@ -478,15 +547,6 @@ export function StudioWorkspace({
                   </div>
                 </div>
 
-                {cameraNotice ? (
-                  <div
-                    role="status"
-                    className="mt-4 rounded-input border border-warning/30 bg-warning-bg px-4 py-3 text-sm font-medium text-warning"
-                  >
-                    {cameraNotice}
-                  </div>
-                ) : null}
-
                 {cameraDenied ? (
                   <div
                     role="alert"
@@ -539,6 +599,16 @@ export function StudioWorkspace({
                       <span>Nhận 1 ký hiệu</span>
                     </button>
 
+                    <button
+                      type="button"
+                      disabled={cameraStatus === "capturing"}
+                      onClick={() => void handleCaptureFingerspelling()}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-input border border-surface/35 px-3 py-2 text-sm font-semibold text-surface hover:bg-surface/10 disabled:opacity-60"
+                    >
+                      <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      <span>Đánh vần (FS:)</span>
+                    </button>
+
                     {stabilizer.provisional ? (
                       <button
                         type="button"
@@ -573,6 +643,15 @@ export function StudioWorkspace({
                 </div>
               </div>
             )}
+
+            {cameraNotice ? (
+              <div
+                role="status"
+                className="rounded-input border border-warning/30 bg-warning-bg px-4 py-3 text-sm font-medium text-warning"
+              >
+                {cameraNotice}
+              </div>
+            ) : null}
 
             {/* Provisional Token Box */}
             <div

@@ -97,11 +97,11 @@ describe("Task B3.6: Web Wave 3 accessibility, WCAG AA contrast, responsive 360/
 
       expect(window.innerWidth).toBe(width);
 
-      // AppShell has responsive mobile bottom nav (grid-cols-5 for 5 items), tablet nav, and desktop sidebar
+      // AppShell has responsive mobile bottom nav (grid-cols-6 with Wave 4 /room), tablet nav, and desktop sidebar
       const bottomNavList = screen
         .getByRole("navigation", { name: "Điều hướng dưới màn hình" })
         .querySelector("ul");
-      expect(bottomNavList?.className).toContain("grid-cols-5");
+      expect(bottomNavList?.className).toContain("grid-cols-6");
 
       const desktopAside = container.querySelector("aside");
       expect(desktopAside?.className).toContain("lg:flex");
