@@ -1,4 +1,15 @@
 services:
+  ai-service:
+    build:
+      context: ..
+      dockerfile: infra/ai-service.Dockerfile
+    ports:
+      - "127.0.0.1:8001:8001"
+    networks: [inference]
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-4}
   postgres:
     image: postgres:16-alpine
     ports:
@@ -16,3 +27,6 @@ services:
       retries: 15
 volumes:
   postgres_data:
+networks:
+  inference:
+    driver: bridge

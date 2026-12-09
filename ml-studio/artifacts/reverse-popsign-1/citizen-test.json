@@ -1,0 +1,51 @@
+{
+  "source": "https://download.microsoft.com/download/b/8/8/b88c0bae-e6c1-43e1-8726-98cf5af36ca4/ASL_Citizen.zip",
+  "split": "official test",
+  "split_sha256": "b1dee8f81204895ca1760f6bd582eec84cf390b9c97c4387e49b9cc6b906b21e",
+  "training_index_sha256": "87a105649b98ea577182ebfce49d59fe9ca834a2489384f6fe7bc03f14966329",
+  "signers": 10,
+  "clips": 30,
+  "selection": "three lowest SHA-256 video filenames per Pilot gloss family, including numbered variants",
+  "extractor": "MediaPipe Holistic 0.10.21 CPU",
+  "upstream_revision": "17f0148b00ef87a5957ec103da8d10bd8eb1fa23",
+  "stgcn_checkpoint_zip_sha256": "4b52578ed24ed975756c6447c56ba9bb90576eb302518c9b3aef955bfb20eb01",
+  "stgcn_classes": 2731,
+  "baseline_version": "asl-practice-popsign-1",
+  "baseline_classes": 10,
+  "baseline_insufficient_signal": 0,
+  "pilot_webcam_measured": false,
+  "metrics": {
+    "stgcn": {
+      "hits": 25,
+      "recall_at_5": 0.8333333333333334,
+      "per_family_hits": {
+        "apple": 3,
+        "bird": 2,
+        "book": 2,
+        "cat": 3,
+        "dog": 3,
+        "drink": 1,
+        "eat": 3,
+        "fish": 3,
+        "milk": 2,
+        "water": 3
+      }
+    },
+    "popsign": {
+      "hits": 26,
+      "recall_at_5": 0.8666666666666667,
+      "per_family_hits": {
+        "apple": 3,
+        "bird": 3,
+        "book": 3,
+        "cat": 2,
+        "dog": 3,
+        "drink": 3,
+        "eat": 3,
+        "fish": 0,
+        "milk": 3,
+        "water": 3
+      }
+    }
+  }
+}

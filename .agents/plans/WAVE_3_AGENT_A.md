@@ -7,7 +7,7 @@
 
 ---
 
-### [ ] Task A3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
+### [x] Task A3.0: Kiểm tra an toàn trước khi bắt đầu (Pre-flight Check)
 - **Yêu cầu thực hiện:**
   1. Chạy `git branch --show-current` xác nhận đang ở đúng nhánh `agent-a/wave-3` tại worktree `../signbridge-agent-a-w3`.
   2. Đọc `AGENTS.md`, `.agents/AGENT_A.md`, `.agents/WAVE_BOARD.md`, `docs/02-API-CONTRACT.md`, `docs/03-DATABASE.md`, `docs/07-AI-EVALUATION.md` và `docs/99-PROGRESS-LOG.md` (mục Gate 2).
@@ -16,7 +16,7 @@
 
 ---
 
-### [ ] Task A3.1: `ml-studio/` — Đánh giá ST-GCN ASL Citizen & Chuẩn bị Pipeline Tinh chỉnh Practice
+### [x] Task A3.1: `ml-studio/` — Đánh giá ST-GCN ASL Citizen & Chuẩn bị Pipeline Tinh chỉnh Practice
 - **Phạm vi file:** `ml-studio/**`
 - **Yêu cầu thực hiện:**
   1. Xác minh nguồn, giấy phép sử dụng (license) của mã nguồn, checkpoint và dataset ST-GCN ASL Citizen theo `docs/07-AI-EVALUATION.md`; ghi rõ phần nào chỉ dùng cho đánh giá nội bộ và phần nào đủ quyền xuất bản công khai.
@@ -29,7 +29,7 @@
 
 ---
 
-### [ ] Task A3.2: `apps/ai-service/` — Khởi tạo FastAPI Inference Service (`/internal/reverse-search` & `/internal/studio/compose`)
+### [x] Task A3.2: `apps/ai-service/` — Khởi tạo FastAPI Inference Service (`/internal/reverse-search` & `/internal/studio/compose`)
 - **Phạm vi file:** `apps/ai-service/**`
 - **Yêu cầu thực hiện:**
   1. Khởi tạo ứng dụng FastAPI (Python 3.11) trong `apps/ai-service/` kèm `requirements.txt`, `pytest.ini`, `.env.example` (không chứa secret thật) và healthcheck `/healthz`.
@@ -47,7 +47,7 @@
 
 ---
 
-### [ ] Task A3.3: `apps/api/` — Triển khai `POST /api/v1/reverse-search` & `POST /api/v1/reverse-search/:request_id/feedback`
+### [x] Task A3.3: `apps/api/` — Triển khai `POST /api/v1/reverse-search` & `POST /api/v1/reverse-search/:request_id/feedback`
 - **Phạm vi file:** `apps/api/src/reverse-search/**`, `apps/api/src/app.module.ts`, `apps/api/src/config.ts`, `apps/api/.env.example`, `apps/api/test/**`
 - **Yêu cầu thực hiện:**
   1. Triển khai `POST /api/v1/reverse-search`:
@@ -67,7 +67,7 @@
 
 ---
 
-### [ ] Task A3.4: `apps/api/` — Triển khai `POST /api/v1/studio/compose`
+### [x] Task A3.4: `apps/api/` — Triển khai `POST /api/v1/studio/compose`
 - **Phạm vi file:** `apps/api/src/studio/**`, `apps/api/src/app.module.ts`, `apps/api/test/**`
 - **Yêu cầu thực hiện:**
   1. Xác thực request bằng `AuthGuard` và validate payload bằng `studioComposeInput` từ `@signbridge/api-sdk`.
@@ -81,7 +81,7 @@
 
 ---
 
-### [ ] Task A3.5: Purge Job định kỳ & Hạ tầng `ai-service` (`apps/api`, `infra`)
+### [x] Task A3.5: Purge Job định kỳ & Hạ tầng `ai-service` (`apps/api`, `infra`)
 - **Phạm vi file:** `apps/api/src/maintenance/**` (hoặc CLI script), `infra/**`
 - **Yêu cầu thực hiện:**
   1. Cài đặt job/CLI dọn dữ liệu hết hạn theo `docs/03-DATABASE.md`:
@@ -97,7 +97,7 @@
 
 ---
 
-### [ ] Task A3.6: Kiểm thử tổng thể cuối Wave 3 (Agent A)
+### [x] Task A3.6: Kiểm thử tổng thể cuối Wave 3 (Agent A)
 - **Yêu cầu thực hiện:**
   1. Chạy `pnpm --filter ./apps/api typecheck`, `pnpm --filter ./apps/api build`, `pnpm --filter ./apps/api test` (với `TEST_DATABASE_URL`, **0 skipped**), `pytest apps/ai-service/tests`, `pytest ml-studio/tests`, và `python infra/scripts/database_gate.py gate`.
   2. Chạy `git status` và `git diff --name-status main...HEAD` xác nhận **100% file thay đổi** nằm trong `apps/api/**`, `apps/ai-service/**`, `ml-studio/**`, `infra/**` và `.agents/plans/WAVE_3_AGENT_A.md`.

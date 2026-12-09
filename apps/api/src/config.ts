@@ -11,6 +11,10 @@ const environment = z.object({
   MEDIA_BASE_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal("")]).default(""),
   MEDIA_OBJECT_ROOT: z.string().trim().default(""),
   MODEL_ARTIFACT_ROOT: z.string().trim().default(""),
+  AI_SERVICE_URL: z.url({ protocol: /^https?$/ }).default("http://127.0.0.1:8001"),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1).max(60_000).default(5000),
+  REVERSE_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(12),
+  REVERSE_MAX_BYTES: z.coerce.number().int().positive().max(16 * 1024 * 1024).default(16 * 1024 * 1024),
 });
 
 export function readConfig() {

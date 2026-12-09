@@ -1,7 +1,8 @@
-"""PostgreSQL backup, isolated restore drill, and Gate 2 verification."""
+"""PostgreSQL backup, isolated restore drill, and Agent A verification."""
 import argparse
 from contextlib import contextmanager
 import hashlib
+import importlib.util
 import os
 from pathlib import Path
 import secrets
@@ -10,6 +11,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
+import venv
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -77,6 +79,17 @@ def table_fingerprints(container, database):
     return result
 
 
+def verify_ai(temporary):
+    python = sys.executable
+    if any(importlib.util.find_spec(name) is None for name in ("fastapi", "httpx", "uvicorn", "pydantic_core")):
+        # Clean Gate 2 runners only preinstall the ML dependencies. Isolate the additional service packages.
+        directory = Path(temporary) / "inference-venv"
+        venv.EnvBuilder(with_pip=True, system_site_packages=True).create(directory)
+        python = str(directory / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
+        run(python, "-m", "pip", "install", "--disable-pip-version-check", "-r", "apps/ai-service/requirements.txt")
+    run(python, "-m", "pytest", "apps/ai-service/tests")
+
+
 def verify(gate):
     pnpm = shutil.which("pnpm")
     if not pnpm:
@@ -94,6 +107,7 @@ def verify(gate):
             run(*api, "typecheck", env=source)
             run(*api, "test", env=source)
             run(sys.executable, "-m", "pytest", "ml-studio/tests")
+            verify_ai(temporary)
             run(sys.executable, "ml-studio/evaluate_parity.py")
             run(pnpm, "--filter", "@signbridge/landmark-core...", "build")
             run("node", "ml-studio/verify_web_fixture.mjs")

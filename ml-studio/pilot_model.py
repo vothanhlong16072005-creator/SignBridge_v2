@@ -191,7 +191,7 @@ def augment(data: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     return result
 
 
-def train(samples: Samples):
+def train(samples: Samples, checkpoint: Path | None = None):
     tf.keras.utils.set_random_seed(SEED)
     tf.config.experimental.enable_op_determinism()
     rng = np.random.default_rng(SEED)
@@ -202,8 +202,8 @@ def train(samples: Samples):
     labels = np.tile(samples.target[train_mask], 4)
     train_values = features(train_tensors).numpy()
     tune_values = features(samples.tensor[tune_mask]).numpy()
-    model = classifier()
-    model.compile(optimizer=tf.keras.optimizers.Adam(0.001),
+    model = reference_model(checkpoint) if checkpoint else classifier()
+    model.compile(optimizer=tf.keras.optimizers.Adam(0.0001 if checkpoint else 0.001),
                   loss=tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True))
     counts = np.bincount(labels, minlength=UNKNOWN + 1)
     class_weight = counts[:UNKNOWN].mean() / counts
