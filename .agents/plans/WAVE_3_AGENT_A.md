@@ -47,7 +47,7 @@
 
 ---
 
-### [ ] Task A3.3: `apps/api/` — Triển khai `POST /api/v1/reverse-search` & `POST /api/v1/reverse-search/:request_id/feedback`
+### [x] Task A3.3: `apps/api/` — Triển khai `POST /api/v1/reverse-search` & `POST /api/v1/reverse-search/:request_id/feedback`
 - **Phạm vi file:** `apps/api/src/reverse-search/**`, `apps/api/src/app.module.ts`, `apps/api/src/config.ts`, `apps/api/.env.example`, `apps/api/test/**`
 - **Yêu cầu thực hiện:**
   1. Triển khai `POST /api/v1/reverse-search`:

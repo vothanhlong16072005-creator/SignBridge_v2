@@ -1,4 +1,10 @@
 import { Module } from "@nestjs/common";
+import { HttpAdapterHost } from "@nestjs/core";
+import type { ExpressAdapter } from "@nestjs/platform-express";
+import { readConfig } from "./config.js";
+import { AiClient } from "./reverse-search/ai-client.js";
+import { ReverseController } from "./reverse-search/reverse.controller.js";
+import { ReverseService } from "./reverse-search/reverse.service.js";
 import { AuthModule } from "./auth/auth.module.js";
 import { AttemptsController } from "./attempts/attempts.controller.js";
 import { AttemptsService } from "./attempts/attempts.service.js";
@@ -13,7 +19,17 @@ import { StaffModule } from "./staff/staff.module.js";
 
 @Module({
   imports: [AuthModule, StaffModule],
-  controllers: [SignsController, LessonsController, MeController, AttemptsController, PacksController],
-  providers: [MeService, ConsentsService, AttemptsService, PacksService],
+  controllers: [SignsController, LessonsController, MeController, AttemptsController, PacksController, ReverseController],
+  providers: [MeService, ConsentsService, AttemptsService, PacksService, AiClient, ReverseService],
 })
-export class AppModule {}
+export class AppModule {
+  constructor(host: HttpAdapterHost<ExpressAdapter>) {
+    // Install the larger JSON parser only for landmark uploads, before Nest installs its defaults.
+    host.httpAdapter.useBodyParser("json", false, {
+      limit: readConfig().REVERSE_MAX_BYTES,
+      type: request => request.method === "POST" && /^\/api\/v1\/reverse-search\/?(?:\?|$)/i.test(request.url ?? "") &&
+        request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() === "application/json",
+    });
+    host.httpAdapter.useBodyParser("json", false);
+  }
+}
