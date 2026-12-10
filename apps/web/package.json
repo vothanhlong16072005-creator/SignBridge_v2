@@ -16,6 +16,7 @@
     "@signbridge/ml-contract": "workspace:*",
     "@signbridge/shared-domain": "workspace:*",
     "firebase": "^13.4.0",
+    "framer-motion": "^15.0.2",
     "lucide-react": "^0.511.0",
     "msw": "2.12.4",
     "next": "^15.3.3",

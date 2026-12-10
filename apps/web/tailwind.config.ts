@@ -1,6 +1,9 @@
 import type { Config } from "tailwindcss";
 
+const withOpacity = (variable: string) => `rgb(var(${variable}) / <alpha-value>)`;
+
 const config: Config = {
+  darkMode: ["class", '[data-theme="dark"]'],
   content: [
     "./src/app/**/*.{ts,tsx}",
     "./src/components/**/*.{ts,tsx}",
@@ -9,36 +12,36 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#FAF8F3",
-        surface: "#FFFFFF",
+        canvas: withOpacity("--sb-rgb-canvas"),
+        surface: withOpacity("--sb-rgb-surface"),
         ink: {
-          DEFAULT: "#172B29",
-          muted: "#435954",
+          DEFAULT: withOpacity("--sb-rgb-ink"),
+          muted: withOpacity("--sb-rgb-ink-muted"),
         },
         primary: {
-          DEFAULT: "#07594F",
-          hover: "#06473F",
-          foreground: "#FFFFFF",
+          DEFAULT: withOpacity("--sb-rgb-primary"),
+          hover: withOpacity("--sb-rgb-primary-hover"),
+          foreground: withOpacity("--sb-rgb-primary-foreground"),
         },
-        focus: "#214EAF",
+        focus: withOpacity("--sb-rgb-focus"),
         success: {
-          DEFAULT: "#176045",
-          bg: "#E9F5EF",
+          DEFAULT: withOpacity("--sb-rgb-success"),
+          bg: withOpacity("--sb-rgb-success-bg"),
         },
         warning: {
-          DEFAULT: "#784900",
-          bg: "#FEF5E4",
+          DEFAULT: withOpacity("--sb-rgb-warning"),
+          bg: withOpacity("--sb-rgb-warning-bg"),
         },
         error: {
-          DEFAULT: "#A12D32",
-          bg: "#FDECEC",
+          DEFAULT: withOpacity("--sb-rgb-error"),
+          bg: withOpacity("--sb-rgb-error-bg"),
         },
         camera: {
-          surround: "#14201F",
+          surround: withOpacity("--sb-rgb-camera-surround"),
         },
         border: {
-          DEFAULT: "#DDD7CA",
-          strong: "#C4BCB0",
+          DEFAULT: withOpacity("--sb-rgb-border"),
+          strong: withOpacity("--sb-rgb-border-strong"),
         },
       },
       fontFamily: {
@@ -53,9 +56,9 @@ const config: Config = {
         ],
       },
       borderRadius: {
-        input: "8px",
-        panel: "12px",
-        video: "12px",
+        input: "10px",
+        panel: "16px",
+        video: "16px",
       },
       spacing: {
         1: "4px",
@@ -69,8 +72,12 @@ const config: Config = {
         12: "48px",
         16: "64px",
       },
+      boxShadow: {
+        ocean: "0 14px 36px -12px rgb(3 105 161 / 0.22)",
+        card: "0 8px 24px -10px rgb(15 23 42 / 0.08)",
+      },
       transitionDuration: {
-        state: "160ms",
+        state: "180ms",
       },
     },
   },
@@ -78,4 +85,3 @@ const config: Config = {
 };
 
 export default config;
-

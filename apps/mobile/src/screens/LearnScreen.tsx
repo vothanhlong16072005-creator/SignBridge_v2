@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Animated,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -61,7 +63,25 @@ export function LearnScreen({
   onOpenLesson: (lessonId: string) => void;
   onOpenSign?: (signId: string) => void;
 }) {
-  const { activeUid, client, repo, isOnline, syncOutboxNow } = useMobile();
+  const { activeUid, client, repo, isOnline, syncOutboxNow, theme, locale, colors } =
+    useMobile();
+  const heroOpacity = useRef(new Animated.Value(0)).current;
+  const heroSlideY = useRef(new Animated.Value(12)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(heroOpacity, {
+        toValue: 1,
+        duration: 320,
+        useNativeDriver: true,
+      }),
+      Animated.timing(heroSlideY, {
+        toValue: 0,
+        duration: 320,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [heroOpacity, heroSlideY]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [progressList, setProgressList] = useState<StoredLessonProgress[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -231,14 +251,62 @@ export function LearnScreen({
 
   return (
     <ScrollView
-      style={styles.scroll}
+      style={[styles.scroll, { backgroundColor: colors.canvas }]}
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={loading} onRefresh={() => void loadDashboard()} />
       }
     >
-      <Text style={styles.kicker}>Lộ trình học</Text>
-      <Text style={styles.pageTitle}>Học hôm nay</Text>
+      <Animated.View
+        style={[
+          styles.heroBanner,
+          {
+            backgroundColor: colors.heroStart,
+            borderColor: colors.border,
+            opacity: heroOpacity,
+            transform: [{ translateY: heroSlideY }],
+          },
+        ]}
+      >
+        <View style={styles.heroTextCol}>
+          <Text style={[styles.heroKicker, { color: colors.heroInk }]}>
+            {locale === "en" ? "OCEAN SKY · BILINGUAL ASL" : "OCEAN SKY · HỌC ASL SONG NGỮ"}
+          </Text>
+          <Text style={[styles.heroTitle, { color: colors.heroInk }]}>
+            {locale === "en"
+              ? "Master ASL naturally with instant AI feedback."
+              : "Học ký hiệu ASL tự nhiên với phản hồi AI tức thì."}
+          </Text>
+          <View style={styles.heroStatsRow}>
+            <View style={[styles.heroStatPill, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.heroStatText, { color: colors.ink }]}>66+ Signs</Text>
+            </View>
+            <View style={[styles.heroStatPill, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.heroStatText, { color: colors.ink }]}>51 Videos</Text>
+            </View>
+            <View style={[styles.heroStatPill, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.heroStatText, { color: colors.ink }]}>28 AI Classes</Text>
+            </View>
+          </View>
+        </View>
+        <Image
+          source={require("../../assets/ui/hero-signer.jpg")}
+          style={styles.heroImage}
+          resizeMode="cover"
+          accessibilityLabel={
+            locale === "en"
+              ? "Instructor demonstrating Hello sign in ASL"
+              : "Người hướng dẫn thực hiện ký hiệu Xin chào ASL"
+          }
+        />
+      </Animated.View>
+
+      <Text style={[styles.kicker, { color: colors.primary }]}>
+        {locale === "en" ? "Learning Path" : "Lộ trình học"}
+      </Text>
+      <Text style={[styles.pageTitle, { color: colors.ink }]}>
+        {locale === "en" ? "Learn Today" : "Học hôm nay"}
+      </Text>
       {!isOnline ? (
         <View style={styles.offlineBanner} accessibilityLiveRegion="polite">
           <Text style={styles.offlineBannerText}>
@@ -249,12 +317,19 @@ export function LearnScreen({
       ) : null}
 
       {featuredLesson ? (
-        <View style={styles.featuredCard}>
-          <Text style={styles.featuredTag}>
+        <View
+          style={[
+            styles.featuredCard,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.featuredTag, { color: colors.primary }]}>
             {inProgress ? "Bài đang học dở" : "Bài học đề xuất"}
           </Text>
-          <Text style={styles.sectionTitle}>{featuredLesson.title}</Text>
-          <Text style={styles.mutedText}>
+          <Text style={[styles.sectionTitle, { color: colors.ink }]}>
+            {featuredLesson.title}
+          </Text>
+          <Text style={[styles.mutedText, { color: colors.inkMuted }]}>
             {inProgress
               ? `Đang ở bước ${inProgress.current_position + 1} · Khóa phiên bản v${inProgress.locked_revision}`
               : `Phiên bản v${featuredLesson.revision} · Học được khi ngoại tuyến`}
@@ -264,10 +339,15 @@ export function LearnScreen({
             onPress={() => onOpenLesson(featuredLesson.lesson_id)}
             style={({ pressed }) => [
               styles.primaryBtn,
-              pressed && styles.primaryBtnPressed,
+              {
+                backgroundColor:
+                  pressed && theme === "light" ? colors.primaryPressed : colors.primary,
+              },
             ]}
           >
-            <Text style={styles.primaryBtnText}>Tiếp tục bài</Text>
+            <Text style={[styles.primaryBtnText, { color: colors.primaryForeground }]}>
+              Tiếp tục bài
+            </Text>
           </Pressable>
         </View>
       ) : (
@@ -567,6 +647,45 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     padding: SPACING.base,
     gap: SPACING.sm,
+  },
+  heroBanner: {
+    borderRadius: RADII.panel,
+    borderWidth: 1,
+    padding: SPACING.base,
+    gap: SPACING.md,
+    overflow: "hidden",
+  },
+  heroTextCol: {
+    gap: SPACING.sm,
+  },
+  heroKicker: {
+    ...TYPOGRAPHY.caption,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+  },
+  heroTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: "700",
+  },
+  heroStatsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.xs,
+  },
+  heroStatPill: {
+    borderRadius: RADII.pill,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+  },
+  heroStatText: {
+    ...TYPOGRAPHY.caption,
+    fontWeight: "700",
+  },
+  heroImage: {
+    width: "100%",
+    height: 180,
+    borderRadius: RADII.panel,
   },
   featuredTag: { ...TYPOGRAPHY.caption, color: COLORS.primary, fontWeight: "700" },
   card: {

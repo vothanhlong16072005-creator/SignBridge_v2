@@ -58,6 +58,11 @@ export function AccountScreen() {
     signInWithEmail,
     signOut,
     authError,
+    theme,
+    locale,
+    colors,
+    toggleTheme,
+    toggleLocale,
   } = useMobile();
 
   const [activePacks, setActivePacks] = useState<ActivePackRecord[]>([]);
@@ -224,21 +229,74 @@ export function AccountScreen() {
   }
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      <Text style={styles.kicker}>Cá nhân &amp; Ngoại tuyến</Text>
-      <Text style={styles.pageTitle}>Hồ sơ thiết bị</Text>
+    <ScrollView
+      style={[styles.scroll, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={styles.content}
+    >
+      <Text style={[styles.kicker, { color: colors.primary }]}>
+        {locale === "en" ? "Profile & Offline" : "Cá nhân & Ngoại tuyến"}
+      </Text>
+      <Text style={[styles.pageTitle, { color: colors.ink }]}>
+        {locale === "en" ? "Device Profile" : "Hồ sơ thiết bị"}
+      </Text>
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.sectionTitle, { color: colors.ink }]}>
           {user?.displayName ?? "Học viên SignBridge"}
         </Text>
-        <Text style={styles.mutedText}>
-          UID: {activeUid} · Chế độ:{" "}
-          {isOnline ? "Trực tuyến" : "Ngoại tuyến (Máy bay)"}
+        <Text style={[styles.mutedText, { color: colors.inkMuted }]}>
+          UID: {activeUid} · {locale === "en" ? "Mode" : "Chế độ"}:{" "}
+          {isOnline
+            ? locale === "en"
+              ? "Online"
+              : "Trực tuyến"
+            : locale === "en"
+              ? "Offline (Airplane)"
+              : "Ngoại tuyến (Máy bay)"}
         </Text>
 
         <View style={styles.rowBetween}>
-          <Text style={styles.bodyText}>Giả lập trạng thái mạng</Text>
+          <Text style={[styles.bodyText, { color: colors.ink }]}>
+            {locale === "en" ? "Dark Mode" : "Giao diện tối"}
+          </Text>
+          <Switch
+            accessibilityLabel="Chuyển chế độ sáng tối"
+            value={theme === "dark"}
+            onValueChange={toggleTheme}
+          />
+        </View>
+
+        <View style={styles.rowBetween}>
+          <Text style={[styles.bodyText, { color: colors.ink }]}>
+            {locale === "en" ? "Display Language" : "Ngôn ngữ hiển thị"}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={toggleLocale}
+            style={[
+              styles.outlineBtn,
+              {
+                borderColor: colors.borderStrong,
+                backgroundColor: colors.surface,
+                minHeight: 40,
+              },
+            ]}
+          >
+            <Text style={[styles.outlineBtnText, { color: colors.ink }]}>
+              {locale === "en" ? "English (EN)" : "Tiếng Việt (VI)"}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.rowBetween}>
+          <Text style={[styles.bodyText, { color: colors.ink }]}>
+            Giả lập trạng thái mạng
+          </Text>
           <Switch
             accessibilityLabel="Chuyển trạng thái trực tuyến hoặc ngoại tuyến"
             value={isOnline}

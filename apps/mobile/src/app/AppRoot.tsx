@@ -4,7 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
-import { MobileProvider } from "@/app/MobileContext";
+import { MobileProvider, useMobile } from "@/app/MobileContext";
 import { AccountScreen } from "@/screens/AccountScreen";
 import { DictionaryScreen } from "@/screens/DictionaryScreen";
 import { LearnScreen } from "@/screens/LearnScreen";
@@ -26,6 +26,7 @@ type RouteState =
   | { kind: "live_room" };
 
 function MobileNavigator() {
+  const { theme, locale, colors } = useMobile();
   const [route, setRoute] = useState<RouteState>({ kind: "tab", tab: "learn" });
   const [dictQuery, setDictQuery] = useState("");
   const [dictTopic, setDictTopic] = useState("");
@@ -38,8 +39,8 @@ function MobileNavigator() {
         : "learn";
 
   return (
-    <SafeAreaView style={styles.root}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.canvas }]}>
+      <StatusBar style={theme === "dark" ? "light" : "dark"} />
       <View style={styles.body}>
         {route.kind === "tab" && route.tab === "learn" ? (
           <LearnScreen
@@ -104,13 +105,19 @@ function MobileNavigator() {
       </View>
 
       {route.kind === "tab" ? (
-        <View style={styles.tabBar} accessibilityRole="tablist">
+        <View
+          style={[
+            styles.tabBar,
+            { backgroundColor: colors.surface, borderTopColor: colors.border },
+          ]}
+          accessibilityRole="tablist"
+        >
           {(
             [
-              { key: "learn", label: "Học" },
-              { key: "dictionary", label: "Từ điển" },
+              { key: "learn", label: locale === "en" ? "Learn" : "Học" },
+              { key: "dictionary", label: locale === "en" ? "Dictionary" : "Từ điển" },
               { key: "studio", label: "Studio" },
-              { key: "account", label: "Cá nhân" },
+              { key: "account", label: locale === "en" ? "Profile" : "Cá nhân" },
             ] as const
           ).map((item) => {
             const selected = activeTab === item.key;
@@ -120,10 +127,16 @@ function MobileNavigator() {
                 accessibilityRole="tab"
                 accessibilityState={{ selected }}
                 onPress={() => setRoute({ kind: "tab", tab: item.key })}
-                style={[styles.tabBtn, selected && styles.tabBtnActive]}
+                style={[
+                  styles.tabBtn,
+                  selected && { backgroundColor: colors.primary },
+                ]}
               >
                 <Text
-                  style={[styles.tabText, selected && styles.tabTextActive]}
+                  style={[
+                    styles.tabText,
+                    { color: selected ? colors.primaryForeground : colors.inkMuted },
+                  ]}
                 >
                   {item.label}
                 </Text>
@@ -161,7 +174,7 @@ const styles = StyleSheet.create({
   tabBtn: {
     flex: 1,
     minHeight: TOUCH_TARGET.minHeight,
-    borderRadius: RADII.input,
+    borderRadius: RADII.pill,
     justifyContent: "center",
     alignItems: "center",
   },

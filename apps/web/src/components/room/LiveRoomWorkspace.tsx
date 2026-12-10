@@ -25,6 +25,9 @@ import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
 import type { SignalingEvent, SubtitleEvent, SubtitleSource } from "@signbridge/shared-domain";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { PageBanner } from "@/components/ui/PageBanner";
+import { LiveCallIcon } from "@/components/ui/SignBridgeIcons";
 import { stopMediaStreamTracks } from "@/components/practice/state-machine";
 import {
   buildWebSocketSignalingUrl,
@@ -51,6 +54,7 @@ export function LiveRoomWorkspace({
   initialDataChannelState = "open",
 }: LiveRoomWorkspaceProps = {}) {
   const { client } = useApi();
+  const { t } = usePreferences();
 
   const [roomIdInput, setRoomIdInput] = useState("");
   const [inviteCodeInput, setInviteCodeInput] = useState("");
@@ -379,15 +383,12 @@ export function LiveRoomWorkspace({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-ink">
-          Phòng gọi 1-1 &amp; Phụ đề thời gian thực
-        </h1>
-        <p className="text-sm text-ink-muted">
-          Tạo phòng hoặc tham gia bằng mã mời để gọi WebRTC 1-1 kèm luồng phụ đề
-          từ STT, nhận diện ký hiệu và bản sửa thủ công.
-        </p>
-      </header>
+      <PageBanner
+        kicker={t.banners.room.kicker}
+        title={t.banners.room.title}
+        subtitle={t.banners.room.subtitle}
+        icon={<LiveCallIcon className="h-4 w-4" />}
+      />
 
       {errorMsg ? (
         <div

@@ -3,35 +3,68 @@
 @tailwind utilities;
 
 :root {
-  --sb-color-canvas: #faf8f3;
-  --sb-color-surface: #ffffff;
-  --sb-color-ink: #172b29;
-  --sb-color-ink-muted: #435954;
-  --sb-color-primary: #07594f;
-  --sb-color-primary-hover: #06473f;
-  --sb-color-primary-foreground: #ffffff;
-  --sb-color-focus: #214eaf;
-  --sb-color-success: #176045;
-  --sb-color-warning: #784900;
-  --sb-color-error: #a12d32;
-  --sb-color-camera-surround: #14201f;
-  --sb-radius-input: 8px;
-  --sb-radius-panel: 12px;
-  --sb-radius-video: 12px;
+  --sb-rgb-canvas: 244 249 253;
+  --sb-rgb-surface: 255 255 255;
+  --sb-rgb-ink: 15 23 42;
+  --sb-rgb-ink-muted: 71 85 105;
+  --sb-rgb-primary: 3 105 161;
+  --sb-rgb-primary-hover: 7 89 133;
+  --sb-rgb-primary-foreground: 255 255 255;
+  --sb-rgb-focus: 2 132 199;
+  --sb-rgb-success: 21 106 74;
+  --sb-rgb-success-bg: 230 246 239;
+  --sb-rgb-warning: 133 77 14;
+  --sb-rgb-warning-bg: 254 246 228;
+  --sb-rgb-error: 180 35 44;
+  --sb-rgb-error-bg: 253 236 236;
+  --sb-rgb-camera-surround: 11 21 32;
+  --sb-rgb-border: 215 228 240;
+  --sb-rgb-border-strong: 148 174 200;
+  --sb-hero-start: #38bdf8;
+  --sb-hero-end: #0ea5e9;
+  --sb-hero-ink: #0b1220;
+  --sb-radius-input: 10px;
+  --sb-radius-panel: 16px;
+  --sb-radius-video: 16px;
   --sb-focus-width: 3px;
   --sb-focus-offset: 2px;
-  --sb-motion-duration: 160ms;
+  --sb-motion-duration: 180ms;
+}
+
+[data-theme="dark"],
+.dark {
+  --sb-rgb-canvas: 7 19 31;
+  --sb-rgb-surface: 14 31 49;
+  --sb-rgb-ink: 241 247 252;
+  --sb-rgb-ink-muted: 155 180 204;
+  --sb-rgb-primary: 56 189 248;
+  --sb-rgb-primary-hover: 125 211 252;
+  --sb-rgb-primary-foreground: 7 19 31;
+  --sb-rgb-focus: 56 189 248;
+  --sb-rgb-success: 52 211 153;
+  --sb-rgb-success-bg: 6 58 46;
+  --sb-rgb-warning: 251 191 36;
+  --sb-rgb-warning-bg: 66 43 10;
+  --sb-rgb-error: 248 113 113;
+  --sb-rgb-error-bg: 72 22 28;
+  --sb-rgb-camera-surround: 5 12 20;
+  --sb-rgb-border: 30 58 84;
+  --sb-rgb-border-strong: 50 88 123;
+  --sb-hero-start: #082f49;
+  --sb-hero-end: #0369a1;
+  --sb-hero-ink: #ffffff;
 }
 
 html {
-  background-color: var(--sb-color-canvas);
-  color: var(--sb-color-ink);
+  background-color: rgb(var(--sb-rgb-canvas));
+  color: rgb(var(--sb-rgb-ink));
   font-size: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
-  background-color: var(--sb-color-canvas);
-  color: var(--sb-color-ink);
+  background-color: rgb(var(--sb-rgb-canvas));
+  color: rgb(var(--sb-rgb-ink));
   font-family: var(
     --font-be-vietnam-pro,
     "Be Vietnam Pro",
@@ -46,11 +79,53 @@ body {
   min-height: 100vh;
   margin: 0;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
 *:focus-visible {
-  outline: var(--sb-focus-width) solid var(--sb-color-focus);
+  outline: var(--sb-focus-width) solid rgb(var(--sb-rgb-focus));
   outline-offset: var(--sb-focus-offset);
+}
+
+.sb-hero-gradient {
+  background: linear-gradient(135deg, var(--sb-hero-start) 0%, var(--sb-hero-end) 100%);
+  color: var(--sb-hero-ink);
+}
+
+@keyframes sb-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.sb-float {
+  animation: sb-float 4.5s ease-in-out infinite;
+}
+
+.sb-flip-perspective {
+  perspective: 1200px;
+}
+
+.sb-flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sb-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.sb-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.sb-flip-back {
+  transform: rotateY(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -63,4 +138,3 @@ body {
     scroll-behavior: auto !important;
   }
 }
-

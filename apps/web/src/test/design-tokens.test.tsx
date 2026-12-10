@@ -24,21 +24,21 @@ function ApiProbe() {
 
 describe("Web foundation: design tokens & MSW SDK integration", () => {
   it("defines the required SignBridge v2 design tokens", () => {
-    expect(DESIGN_TOKENS.colors.canvas).toBe("#FAF8F3");
+    expect(DESIGN_TOKENS.colors.canvas).toBe("#F4F9FD");
     expect(DESIGN_TOKENS.colors.surface).toBe("#FFFFFF");
-    expect(DESIGN_TOKENS.colors.ink).toBe("#172B29");
-    expect(DESIGN_TOKENS.colors.primary).toBe("#07594F");
-    expect(DESIGN_TOKENS.colors.focus).toBe("#214EAF");
-    expect(DESIGN_TOKENS.colors.cameraSurround).toBe("#14201F");
+    expect(DESIGN_TOKENS.colors.ink).toBe("#0F172A");
+    expect(DESIGN_TOKENS.colors.primary).toBe("#0369A1");
+    expect(DESIGN_TOKENS.colors.focus).toBe("#0284C7");
+    expect(DESIGN_TOKENS.colors.cameraSurround).toBe("#0B1520");
     expect(DESIGN_TOKENS.focusRing).toEqual({
       widthPx: 3,
       offsetPx: 2,
-      color: "#214EAF",
+      color: "#0284C7",
     });
     expect(DESIGN_TOKENS.radiiPx).toEqual({
-      input: 8,
-      panel: 12,
-      video: 12,
+      input: 10,
+      panel: 16,
+      video: 16,
     });
     expect(DESIGN_TOKENS.typography.fontFamily).toContain("Be Vietnam Pro");
   });

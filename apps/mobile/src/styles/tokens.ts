@@ -1,26 +1,62 @@
 /**
- * Design tokens from docs/06-STYLE-GUIDE.md
- * Warm calm canvas surrounding high-clarity sign video & camera preview.
+ * SignBridge Ocean Sky Edition tokens synchronized with DESIGN.md & docs/06-STYLE-GUIDE.md
  */
+export type MobileTheme = "light" | "dark";
+export type MobileLocale = "en" | "vi";
+
 export const COLORS = {
-  canvas: "#FAF8F3",
+  canvas: "#F4F9FD",
   surface: "#FFFFFF",
-  ink: "#172B29",
-  inkMuted: "#435954",
-  primary: "#07594F",
-  primaryPressed: "#05443C",
+  ink: "#0F172A",
+  inkMuted: "#475569",
+  primary: "#0369A1",
+  primaryPressed: "#075985",
   primaryForeground: "#FFFFFF",
-  focus: "#214EAF",
-  success: "#176045",
-  successBg: "#E6F3EE",
-  warning: "#784900",
-  warningBg: "#FDF2DC",
-  error: "#A12D32",
-  errorBg: "#FCEBEC",
-  cameraSurround: "#14201F",
-  border: "#D8DDD8",
-  borderStrong: "#95A49F",
+  heroStart: "#38BDF8",
+  heroEnd: "#0EA5E9",
+  heroInk: "#0B1220",
+  focus: "#0284C7",
+  success: "#156A4A",
+  successBg: "#E6F6EF",
+  warning: "#854D0E",
+  warningBg: "#FEF6E4",
+  error: "#B4232C",
+  errorBg: "#FDECEC",
+  cameraSurround: "#0B1520",
+  border: "#D7E4F0",
+  borderStrong: "#94AEC8",
 } as const;
+
+export const DARK_COLORS = {
+  canvas: "#07131F",
+  surface: "#0E1F31",
+  ink: "#F1F7FC",
+  inkMuted: "#9BB4CC",
+  primary: "#38BDF8",
+  primaryPressed: "#0284C7",
+  primaryForeground: "#07131F",
+  heroStart: "#082F49",
+  heroEnd: "#0369A1",
+  heroInk: "#FFFFFF",
+  focus: "#38BDF8",
+  success: "#34D399",
+  successBg: "#063A2E",
+  warning: "#FBBF24",
+  warningBg: "#422B0A",
+  error: "#F87171",
+  errorBg: "#48161C",
+  cameraSurround: "#050C14",
+  border: "#1E3A54",
+  borderStrong: "#32587B",
+} as const;
+
+export type ThemeColors = {
+  readonly [K in keyof typeof COLORS]: string;
+};
+
+export function getThemeColors(theme: MobileTheme): ThemeColors {
+  return theme === "dark" ? DARK_COLORS : COLORS;
+}
 
 export const TYPOGRAPHY = {
   pageTitle: { fontSize: 32, lineHeight: 40, fontWeight: "700" as const },
@@ -41,9 +77,10 @@ export const SPACING = {
 } as const;
 
 export const RADII = {
-  input: 8,
-  video: 12,
-  panel: 12,
+  input: 10,
+  video: 16,
+  panel: 16,
+  pill: 9999,
 } as const;
 
 export const TOUCH_TARGET = {
@@ -52,6 +89,5 @@ export const TOUCH_TARGET = {
 } as const;
 
 export const MOTION_MS = {
-  state: 160,
+  state: 180,
 } as const;
-

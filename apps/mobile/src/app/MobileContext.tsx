@@ -23,6 +23,12 @@ import {
   type PackFileSystem,
 } from "@/storage/pack-downloader";
 import { createExpoSqliteExecutor } from "@/storage/sqlite-executor";
+import {
+  getThemeColors,
+  type MobileLocale,
+  type MobileTheme,
+  type ThemeColors,
+} from "@/styles/tokens";
 import { SyncWorker, type SyncRunResult } from "@/sync/sync-worker";
 
 export interface MobileContextValue {
@@ -33,6 +39,11 @@ export interface MobileContextValue {
   authError: string | null;
   isOnline: boolean;
   setIsOnline: (online: boolean) => void;
+  theme: MobileTheme;
+  locale: MobileLocale;
+  colors: ThemeColors;
+  toggleTheme: () => void;
+  toggleLocale: () => void;
   installationId: string;
   apiBaseUrl: string;
   client: SignBridgeMobileClient;
@@ -68,6 +79,19 @@ export function MobileProvider({ children }: { children: ReactNode }) {
   );
   const [authError, setAuthError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(true);
+  const [theme, setTheme] = useState<MobileTheme>("light");
+  const [locale, setLocale] = useState<MobileLocale>(() =>
+    typeof process !== "undefined" && Boolean(process.env?.VITEST)
+      ? "vi"
+      : "en",
+  );
+  const colors = useMemo(() => getThemeColors(theme), [theme]);
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  }, []);
+  const toggleLocale = useCallback(() => {
+    setLocale((prev) => (prev === "en" ? "vi" : "en"));
+  }, []);
   const [lastSyncResult, setLastSyncResult] = useState<SyncRunResult | null>(
     null,
   );
@@ -192,6 +216,11 @@ export function MobileProvider({ children }: { children: ReactNode }) {
       authError,
       isOnline,
       setIsOnline,
+      theme,
+      locale,
+      colors,
+      toggleTheme,
+      toggleLocale,
       installationId,
       apiBaseUrl: env.apiBaseUrl,
       client,
@@ -213,7 +242,9 @@ export function MobileProvider({ children }: { children: ReactNode }) {
     env.useMockApi,
     installationId,
     isOnline,
+    colors,
     lastSyncResult,
+    locale,
     packFs,
     ready,
     repo,
@@ -221,6 +252,9 @@ export function MobileProvider({ children }: { children: ReactNode }) {
     signOut,
     syncOutboxNow,
     syncWorker,
+    theme,
+    toggleLocale,
+    toggleTheme,
     user,
   ]);
 

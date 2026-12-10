@@ -36,22 +36,24 @@ describe("Wave 1 accessibility, keyboard navigation, and responsive layout", () 
   });
 
   it("includes responsive containers for 360px mobile, 768px tablet, and 1280px desktop", () => {
-    const { container } = render(
+    render(
       <AppShell>
         <div>Content</div>
       </AppShell>,
     );
 
-    const desktopSidebar = container.querySelector("aside");
-    expect(desktopSidebar?.className).toContain("lg:flex");
+    const desktopNav = screen.getByRole("navigation", {
+      name: "Điều hướng chính",
+    });
+    expect(desktopNav.className).toContain("md:flex");
 
     const mobileBottomNav = screen.getByRole("navigation", {
       name: "Điều hướng dưới màn hình",
     });
     expect(mobileBottomNav.className).toContain("md:hidden");
 
-    const shellContainer = desktopSidebar?.parentElement;
-    expect(shellContainer?.className).toContain("max-w-[1280px]");
+    const mainRegion = screen.getByRole("main");
+    expect(mainRegion.className).toContain("max-w-[1280px]");
   });
 
   it("allows completing practice without camera when navigator.mediaDevices is absent", async () => {

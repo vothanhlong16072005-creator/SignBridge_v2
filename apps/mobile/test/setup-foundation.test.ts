@@ -27,9 +27,9 @@ describe("Task B2.3: Expo mobile foundation, monorepo links, theme tokens, and a
   });
 
   it("wires all 4 workspace packages and style guide tokens", () => {
-    expect(COLORS.canvas).toBe("#FAF8F3");
-    expect(COLORS.primary).toBe("#07594F");
-    expect(COLORS.focus).toBe("#214EAF");
+    expect(COLORS.canvas).toBe("#F4F9FD");
+    expect(COLORS.primary).toBe("#0369A1");
+    expect(COLORS.focus).toBe("#0284C7");
     expect(TOUCH_TARGET.minWidth).toBe(48);
     expect(TOUCH_TARGET.minHeight).toBe(48);
     expect(TYPOGRAPHY.body.fontSize).toBe(16);

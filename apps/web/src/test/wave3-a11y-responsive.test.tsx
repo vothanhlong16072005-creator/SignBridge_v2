@@ -103,8 +103,15 @@ describe("Task B3.6: Web Wave 3 accessibility, WCAG AA contrast, responsive 360/
         .querySelector("ul");
       expect(bottomNavList?.className).toContain("grid-cols-6");
 
-      const desktopAside = container.querySelector("aside");
-      expect(desktopAside?.className).toContain("lg:flex");
+      const desktopNav = screen.getByRole("navigation", {
+        name: "Điều hướng chính",
+      });
+      expect(desktopNav.className).toContain("md:flex");
+
+      const mobileBottomNav = screen.getByRole("navigation", {
+        name: "Điều hướng dưới màn hình",
+      });
+      expect(mobileBottomNav.className).toContain("md:hidden");
 
       // Studio camera + token grid stacks vertically on 360/768 and splits 7/5 on >=1024px (1280px)
       const studioGrid = screen.getByTestId("studio-sign-layout");

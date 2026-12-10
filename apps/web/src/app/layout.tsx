@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import type { ReactNode } from "react";
 import { ApiProvider } from "@/components/providers/ApiProvider";
+import { PreferencesProvider } from "@/components/providers/PreferencesProvider";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -12,16 +13,18 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "SignBridge — Học ngôn ngữ ký hiệu qua quan sát",
+  title: "SignBridge — Master Sign Language Visually",
   description:
-    "Nền tảng học ngôn ngữ ký hiệu qua quan sát video, luyện tập có phản hồi và ôn tập ngắt quãng.",
+    "Bilingual EN / VI ASL learning platform with real sign videos, on-device hand tracking AI, and spaced repetition.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi" className={beVietnamPro.variable}>
+    <html lang="en" suppressHydrationWarning className={beVietnamPro.variable}>
       <body className="bg-canvas font-sans text-ink antialiased">
-        <ApiProvider>{children}</ApiProvider>
+        <PreferencesProvider>
+          <ApiProvider>{children}</ApiProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

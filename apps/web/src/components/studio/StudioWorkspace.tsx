@@ -25,6 +25,9 @@ import {
 import { ApiError, contracts } from "@signbridge/api-sdk";
 import pilotGolden from "@signbridge/ml-contract/fixtures/pilot-golden.json";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { PageBanner } from "@/components/ui/PageBanner";
+import { StudioFilmIcon } from "@/components/ui/SignBridgeIcons";
 import { expandSparseFrame } from "@/lib/inference/golden-runner";
 import type { HolisticFrame } from "@/lib/inference/types";
 import {
@@ -112,6 +115,7 @@ export function StudioWorkspace({
   releaseWindowMs = DEFAULT_STABILIZER_CONFIG.releaseWindowMs,
 }: StudioWorkspaceProps = {}) {
   const { client } = useApi();
+  const { t } = usePreferences();
 
   const [mode, setMode] = useState<StudioMode>("sign-to-sentence");
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>("idle");
@@ -469,18 +473,12 @@ export function StudioWorkspace({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">
-          Studio hai chiều (Wave 3)
-        </p>
-        <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
-          Studio Ký hiệu &amp; Văn bản
-        </h1>
-        <p className="text-base leading-6 text-ink-muted">
-          Chuyển chuỗi ký hiệu thành câu có thể chỉnh sửa trước khi xác nhận đọc,
-          hoặc chuyển văn bản tiếng Việt sang chuỗi video ký hiệu.
-        </p>
-      </header>
+      <PageBanner
+        kicker={t.banners.studio.kicker}
+        title={t.banners.studio.title}
+        subtitle={t.banners.studio.subtitle}
+        icon={<StudioFilmIcon className="h-4 w-4" />}
+      />
 
       {/* Mode Switch Tabs */}
       <div

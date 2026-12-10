@@ -7,6 +7,9 @@ import { Camera, Search, X } from "lucide-react";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { PageBanner } from "@/components/ui/PageBanner";
+import { AiVisionIcon } from "@/components/ui/SignBridgeIcons";
 import {
   ReverseSearchPanel,
   type LandmarkSequence,
@@ -37,6 +40,7 @@ export function DictionaryExplorer({
   reverseSearchTestProps?: ReverseSearchTestProps;
 } = {}) {
   const { client } = useApi();
+  const { t } = usePreferences();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -121,31 +125,26 @@ export function DictionaryExplorer({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-primary">Tra cứu ký hiệu</p>
-          <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
-            Từ điển ngôn ngữ ký hiệu
-          </h1>
-          <p className="text-base leading-6 text-ink-muted">
-            Tìm bằng tiếng Việt có dấu, không dấu hoặc tiếng Anh. Chọn mục để xem
-            video chậm và luyện tập.
-          </p>
-        </div>
-
-        <button
-          ref={reverseTriggerRef}
-          type="button"
-          aria-expanded={reverseOpen}
-          onClick={() =>
-            reverseOpen ? handleCloseReverse() : setReverseOpen(true)
-          }
-          className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
-        >
-          <Camera className="h-4 w-4" aria-hidden="true" />
-          <span>Tra ngược bằng camera</span>
-        </button>
-      </header>
+      <PageBanner
+        kicker={t.banners.dictionary.kicker}
+        title={t.banners.dictionary.title}
+        subtitle={t.banners.dictionary.subtitle}
+        icon={<AiVisionIcon className="h-4 w-4" />}
+        action={
+          <button
+            ref={reverseTriggerRef}
+            type="button"
+            aria-expanded={reverseOpen}
+            onClick={() =>
+              reverseOpen ? handleCloseReverse() : setReverseOpen(true)
+            }
+            className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-black dark:bg-white dark:text-[#07131F]"
+          >
+            <Camera className="h-4 w-4" aria-hidden="true" />
+            <span>Tra ngược bằng camera</span>
+          </button>
+        }
+      />
 
       <ReverseSearchPanel
         isOpen={reverseOpen}

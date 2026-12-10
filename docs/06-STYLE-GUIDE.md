@@ -2,18 +2,19 @@
 
 Người học cần nhìn thấy hình bàn tay, hướng chuyển động và nét mặt cùng lúc. Vì vậy video là yếu tố có trọng lượng thị giác lớn nhất trong bài. Dành màu đậm cho hành động học tiếp và dùng nền yên tĩnh xung quanh vùng ký.
 
-## Token đề xuất
+## Token đề xuất (Ocean Sky Edition — đồng bộ [DESIGN.md](../DESIGN.md))
 
-| Vai trò | Giá trị | Ứng dụng |
-|---|---|---|
-| Canvas / surface | #FAF8F3 / #FFFFFF | nền ấm, vùng đọc, danh sách |
-| Ink / muted ink | #172B29 / #435954 | tiêu đề, nghĩa, chú thích |
-| Primary | #07594F với chữ trắng | tiếp tục bài, bắt đầu lượt |
-| Focus | #214EAF | vòng focus 3 px có khoảng tách 2 px |
-| Success / warning / error | #176045 / #784900 / #A12D32 | icon + nhãn + mô tả việc cần làm |
-| Camera surround | #14201F | viền preview và nền thanh phụ đề đục |
+| Vai trò | Light Mode | Dark Mode | Ứng dụng |
+|---|---|---|---|
+| Canvas / surface | `#F4F9FD` / `#FFFFFF` | `#07131F` / `#0E1F31` | nền xanh băng dịu, thẻ nội dung |
+| Ink / muted ink | `#0F172A` / `#475569` | `#F1F7FC` / `#9BB4CC` | tiêu đề, nghĩa, chú thích |
+| Primary | `#0369A1` (chữ `#FFFFFF`) | `#38BDF8` (chữ `#07131F`) | tiếp tục bài, nút chính (`>= 4.5:1`) |
+| Hero Gradient | `#38BDF8` → `#0EA5E9` | `#082F49` → `#0369A1` | Hero banner Preply-style có ảnh người ký |
+| Focus | `#0284C7` | `#38BDF8` | vòng focus 3 px có khoảng tách 2 px |
+| Success / warning / error | `#156A4A` / `#854D0E` / `#B4232C` | `#34D399` / `#FBBF24` / `#F87171` | icon SVG đa sắc + nhãn phản hồi |
+| Camera surround | `#0B1520` | `#050C14` | viền preview và nền phụ đề đặc |
 
-Typography dùng Be Vietnam Pro nếu có bản font phù hợp để đóng gói, fallback system sans hỗ trợ dấu Việt. Body 16/24, label 14/20, tiêu đề mục 24/32, tiêu đề trang 32/40. Tôn trọng cỡ chữ hệ thống. Khoảng cách theo đơn vị 4, thường dùng 8/12/16/24/32. Bo 8 cho input, 12 cho video và panel. Dùng đường phân cách cho danh sách dài.
+Typography dùng Be Vietnam Pro (Vietnamese + Latin), fallback system sans. Body 16/24, label 14/20, tiêu đề mục 24/32, tiêu đề trang 32/40, Hero `clamp(2rem, 3.6vw, 3.25rem)`. Bo 10 px cho input, 16 px cho video và panel, 9999 px cho nút pill. Không dùng emoji hệ thống; dùng custom SVG vector đa sắc và ảnh người thật cục bộ.
 
 ## Quy tắc tương tác
 

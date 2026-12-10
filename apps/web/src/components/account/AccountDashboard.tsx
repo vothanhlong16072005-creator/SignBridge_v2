@@ -19,6 +19,9 @@ import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
 import type { ConsentPurpose } from "@signbridge/shared-domain";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { PageBanner } from "@/components/ui/PageBanner";
+import { GreetingHandsIcon } from "@/components/ui/SignBridgeIcons";
 import { getOrCreateInstallationId } from "@/lib/storage/installation";
 
 type Profile = z.infer<typeof contracts.profile>;
@@ -128,6 +131,7 @@ export function AccountDashboard() {
     signOut,
     clearAuthError,
   } = useApi();
+  const { t } = usePreferences();
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [pendingPurpose, setPendingPurpose] = useState<ConsentPurpose | null>(
@@ -486,25 +490,24 @@ export function AccountDashboard() {
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-primary">Tài khoản &amp; Quyền</p>
-          <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
-            Hồ sơ học viên
-          </h1>
-        </div>
-
-        {!useMockApi && authStatus === "authenticated" ? (
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            <span>Đăng xuất</span>
-          </button>
-        ) : null}
-      </header>
+      <PageBanner
+        kicker={t.banners.account.kicker}
+        title={t.banners.account.title}
+        subtitle={t.banners.account.subtitle}
+        icon={<GreetingHandsIcon className="h-4 w-4" />}
+        action={
+          !useMockApi && authStatus === "authenticated" ? (
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-bold text-ink shadow-sm transition-colors duration-state hover:bg-canvas"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Đăng xuất</span>
+            </button>
+          ) : null
+        }
+      />
 
       {/* Learner Profile & Progress Overview */}
       <section

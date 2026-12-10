@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { CheckCircle2, Eye, Hand, Layers, List, RefreshCw, RotateCw } from "lucide-react";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { PageBanner } from "@/components/ui/PageBanner";
+import { AlphabetCardsIcon } from "@/components/ui/SignBridgeIcons";
 import { createUuidV4 } from "@/lib/utils/uuid";
 
 type ReviewItem = z.infer<typeof contracts.review>;
@@ -23,6 +27,7 @@ type ReviewState =
 
 export function ReviewQueue() {
   const { client } = useApi();
+  const { locale, t } = usePreferences();
   const [state, setState] = useState<ReviewState>({ status: "loading" });
   const [submittingKey, setSubmittingKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -52,10 +57,13 @@ export function ReviewQueue() {
     } catch {
       setState({
         status: "error",
-        message: "Không thể tải danh sách ôn tập. Vui lòng thử lại.",
+        message:
+          locale === "en"
+            ? "Could not load your review queue."
+            : "Không thể tải danh sách ôn tập. Vui lòng thử lại.",
       });
     }
-  }, [client]);
+  }, [client, locale]);
 
   useEffect(() => {
     void loadReviews();
@@ -82,8 +90,12 @@ export function ReviewQueue() {
       });
       setFeedback(
         outcome === "matched"
-          ? "Đã ghi nhận lượt ôn thành công và cập nhật lịch SM-2."
-          : "Đã ghi nhận cần ôn lại sớm hơn.",
+          ? locale === "en"
+            ? "Recorded review success and updated SM-2 schedule."
+            : "Đã ghi nhận lượt ôn thành công và cập nhật lịch SM-2."
+          : locale === "en"
+            ? "Scheduled earlier review for this sign."
+            : "Đã ghi nhận cần ôn lại sớm hơn.",
       );
       await loadReviews();
     } finally {
@@ -127,7 +139,7 @@ export function ReviewQueue() {
   if (state.status === "loading") {
     return (
       <div className="space-y-6" aria-busy="true" aria-label="Đang tải ôn tập">
-        <div className="h-44 animate-pulse rounded-panel bg-surface" />
+        <div className="h-36 animate-pulse rounded-panel bg-sky-200/40 dark:bg-sky-950/60" />
         <div className="h-44 animate-pulse rounded-panel bg-surface" />
       </div>
     );
@@ -143,10 +155,10 @@ export function ReviewQueue() {
         <button
           type="button"
           onClick={() => void loadReviews()}
-          className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-input bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+          className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
-          <span>Thử lại</span>
+          <span>{locale === "en" ? "Retry" : "Thử lại"}</span>
         </button>
       </div>
     );
@@ -162,28 +174,29 @@ export function ReviewQueue() {
     return (
       <section
         aria-labelledby={`review-${kind}-heading`}
-        className="rounded-panel border border-border bg-surface p-6 shadow-sm"
+        className="rounded-panel border border-border bg-surface p-6 shadow-card"
       >
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
             <h2
               id={`review-${kind}-heading`}
-              className="text-[24px] font-semibold leading-[32px] text-ink"
+              className="text-[22px] font-bold leading-[30px] text-ink"
             >
               {title}
             </h2>
           </div>
-          <span className="rounded-input bg-canvas px-3 py-1 text-sm font-semibold text-ink">
-            {items.length} từ đến hạn
+          <span className="rounded-full bg-canvas px-3 py-1 text-xs font-bold text-ink">
+            {items.length} {t.review.dueBadge}
           </span>
         </div>
         <p className="mt-1 text-sm text-ink-muted">{description}</p>
 
         {items.length === 0 ? (
           <div className="mt-4 rounded-input border border-border bg-canvas p-4 text-sm text-ink-muted">
-            Không có từ nào đến hạn cho kỹ năng{" "}
-            {kind === "receptive" ? "Hiểu" : "Tự ký"}.
+            {locale === "en"
+              ? `No signs due right now for ${kind} practice.`
+              : `Không có từ nào đến hạn cho kỹ năng ${kind === "receptive" ? "Hiểu" : "Tự ký"}.`}
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-border">
@@ -198,36 +211,36 @@ export function ReviewQueue() {
                   className="flex flex-col justify-between gap-4 py-4 first:pt-2 last:pb-0 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <p className="text-lg font-semibold text-ink">
+                    <p className="text-lg font-bold text-ink">
                       {sign ? sign.gloss.toUpperCase() : item.sign_id}
                     </p>
                     <p className="text-sm text-ink-muted">
-                      Nghĩa: {sign?.meaning_vi ?? "—"}
+                      {locale === "en" ? "Meaning" : "Nghĩa"}: {sign?.meaning_vi ?? "—"}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/dictionary/${item.sign_id}`}
-                      className="inline-flex min-h-[44px] items-center rounded-input border border-border-strong px-3 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-border-strong px-4 py-2 text-xs font-bold text-ink hover:bg-canvas"
                     >
-                      Xem mẫu
+                      {locale === "en" ? "Watch Sign" : "Xem mẫu"}
                     </Link>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleReviewOutcome(item, "incorrect")}
-                      className="inline-flex min-h-[44px] items-center rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                      className="inline-flex min-h-[44px] items-center rounded-full border border-border-strong bg-surface px-4 py-2 text-xs font-bold text-ink hover:bg-canvas"
                     >
-                      Cần ôn lại
+                      {t.review.hardBtn}
                     </button>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleReviewOutcome(item, "matched")}
-                      className="inline-flex min-h-[44px] items-center rounded-input bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
                     >
-                      Đã nhớ
+                      {locale === "en" ? "Đã nhớ" : "Đã nhớ"}
                     </button>
                   </div>
                 </li>
@@ -241,51 +254,46 @@ export function ReviewQueue() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-primary">Ôn tập ngắt quãng</p>
-          <h1 className="text-[32px] font-semibold leading-[40px] text-ink">
-            Hàng đợi ôn tập
-          </h1>
-          <p className="text-base leading-6 text-ink-muted">
-            Tách riêng hai kỹ năng Hiểu ký hiệu và Tự ký theo lịch SM-2 để ghi nhớ
-            bền vững.
-          </p>
-        </div>
-
-        <div
-          role="group"
-          aria-label="Chế độ hiển thị ôn tập"
-          className="inline-flex rounded-input border border-border bg-surface p-1"
-        >
-          <button
-            type="button"
-            aria-pressed={viewMode === "list"}
-            onClick={() => setViewMode("list")}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-input px-3 py-1.5 text-sm font-semibold transition-colors ${
-              viewMode === "list"
-                ? "bg-primary text-primary-foreground"
-                : "text-ink hover:bg-canvas"
-            }`}
+      <PageBanner
+        kicker={t.review.kicker}
+        title={t.review.title}
+        subtitle={t.review.subtitle}
+        icon={<AlphabetCardsIcon className="h-5 w-5" />}
+        action={
+          <div
+            role="group"
+            aria-label="Chế độ hiển thị ôn tập"
+            className="inline-flex rounded-full border border-black/15 bg-surface/90 p-1 shadow-sm"
           >
-            <List className="h-4 w-4" aria-hidden="true" />
-            <span>Danh sách ôn tập</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={viewMode === "flashcard"}
-            onClick={() => setViewMode("flashcard")}
-            className={`inline-flex min-h-[40px] items-center gap-2 rounded-input px-3 py-1.5 text-sm font-semibold transition-colors ${
-              viewMode === "flashcard"
-                ? "bg-primary text-primary-foreground"
-                : "text-ink hover:bg-canvas"
-            }`}
-          >
-            <Layers className="h-4 w-4" aria-hidden="true" />
-            <span>Thẻ Flashcard</span>
-          </button>
-        </div>
-      </header>
+            <button
+              type="button"
+              aria-pressed={viewMode === "list"}
+              onClick={() => setViewMode("list")}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                viewMode === "list"
+                  ? "bg-[#0F172A] text-white"
+                  : "text-[#0F172A] hover:bg-canvas"
+              }`}
+            >
+              <List className="h-4 w-4" aria-hidden="true" />
+              <span>{t.review.listMode}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "flashcard"}
+              onClick={() => setViewMode("flashcard")}
+              className={`inline-flex min-h-[40px] items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                viewMode === "flashcard"
+                  ? "bg-[#0F172A] text-white"
+                  : "text-[#0F172A] hover:bg-canvas"
+              }`}
+            >
+              <Layers className="h-4 w-4" aria-hidden="true" />
+              <span>{t.review.flashcardMode}</span>
+            </button>
+          </div>
+        }
+      />
 
       {feedback ? (
         <div
@@ -300,11 +308,13 @@ export function ReviewQueue() {
       {viewMode === "flashcard" ? (
         <section
           aria-label="Ôn tập bằng thẻ Flashcard"
-          className="rounded-panel border border-border bg-surface p-6 shadow-sm"
+          className="rounded-panel border border-border bg-surface p-6 shadow-card"
         >
           {!activeCard ? (
             <div className="rounded-input border border-border bg-canvas p-6 text-center text-sm text-ink-muted">
-              Không có thẻ Flashcard nào đến hạn lúc này.
+              {locale === "en"
+                ? "No flashcards due right now."
+                : "Không có thẻ Flashcard nào đến hạn lúc này."}
             </div>
           ) : (() => {
             const sign = state.signsById[activeCard.sign_id];
@@ -312,47 +322,60 @@ export function ReviewQueue() {
             const busy = submittingKey === cardKey;
             return (
               <div className="mx-auto max-w-xl space-y-5">
-                <div className="flex items-center justify-between text-sm text-ink-muted">
+                <div className="flex items-center justify-between text-xs font-semibold text-ink-muted">
                   <span>
-                    Thẻ {(cardIndex % dueItems.length) + 1} / {dueItems.length} ·{" "}
-                    {activeCard.skill === "receptive" ? "Hiểu ký hiệu" : "Tự ký"}
+                    {(cardIndex % dueItems.length) + 1} / {dueItems.length} ·{" "}
+                    {activeCard.skill === "receptive" ? "Receptive" : "Expressive"}
                   </span>
-                  <span>Phím tắt: Space lật thẻ · ← Ôn lại · → Đã thuộc</span>
+                  <span>Space: Flip · ← Review Again · → Got It</span>
                 </div>
 
-                <div className="rounded-panel border-2 border-border-strong bg-canvas p-8 text-center">
+                {/* 3D Animated Flashcard */}
+                <div className="sb-flip-perspective">
                   {!isFlipped ? (
-                    <div className="space-y-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                    <motion.div
+                      key="front"
+                      initial={{ rotateY: -75, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="rounded-panel border-2 border-border-strong bg-canvas p-8 text-center shadow-sm"
+                    >
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
                         Mặt trước — Nghĩa tiếng Việt
                       </p>
-                      <p className="text-[28px] font-semibold leading-[36px] text-ink">
+                      <p className="mt-3 text-[30px] font-bold leading-[38px] text-ink">
                         {sign?.meaning_vi ?? activeCard.sign_id}
                       </p>
-                      <p className="text-sm text-ink-muted">
+                      <p className="mt-2 text-sm text-ink-muted">
                         Hãy hình dung hoặc tự thực hiện ký hiệu, sau đó bấm lật thẻ.
                       </p>
-                    </div>
+                    </motion.div>
                   ) : (
-                    <div className="space-y-3">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                        Mặt sau — Ký hiệu ASL
+                    <motion.div
+                      key="back"
+                      initial={{ rotateY: 75, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="rounded-panel border-2 border-primary/50 bg-canvas p-8 text-center shadow-sm"
+                    >
+                      <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                        Mặt sau — ASL Gloss
                       </p>
-                      <p className="text-[32px] font-bold leading-[40px] text-ink">
+                      <p className="mt-2 text-[34px] font-bold leading-[42px] text-ink">
                         {sign ? sign.gloss.toUpperCase() : activeCard.sign_id}
                       </p>
-                      <p className="text-base text-ink-muted">
-                        Nghĩa: {sign?.meaning_vi ?? "—"} · Chủ đề: {sign?.topic ?? "—"}
+                      <p className="mt-1 text-base text-ink-muted">
+                        {sign?.meaning_vi ?? "—"} · {sign?.topic ?? "—"}
                       </p>
-                      <div className="pt-2">
+                      <div className="pt-4">
                         <Link
                           href={`/dictionary/${activeCard.sign_id}`}
-                          className="inline-flex min-h-[40px] items-center rounded-input border border-border-strong bg-surface px-3 py-1.5 text-sm font-semibold text-ink hover:bg-canvas"
+                          className="inline-flex min-h-[40px] items-center rounded-full border border-border-strong bg-surface px-4 py-1.5 text-xs font-bold text-ink hover:bg-canvas"
                         >
-                          Xem video &amp; hướng dẫn
+                          {locale === "en" ? "Watch Video Demo" : "Xem video & hướng dẫn"}
                         </Link>
                       </div>
-                    </div>
+                    </motion.div>
                   )}
                 </div>
 
@@ -360,10 +383,10 @@ export function ReviewQueue() {
                   <button
                     type="button"
                     onClick={() => setIsFlipped((prev) => !prev)}
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-bold text-ink hover:bg-canvas"
                   >
                     <RotateCw className="h-4 w-4" aria-hidden="true" />
-                    <span>{isFlipped ? "Úp thẻ lại" : "Lật thẻ"}</span>
+                    <span>{isFlipped ? t.review.unflipBtn : t.review.flipBtn}</span>
                   </button>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -371,17 +394,17 @@ export function ReviewQueue() {
                       type="button"
                       disabled={busy}
                       onClick={() => void handleReviewOutcome(activeCard, "incorrect")}
-                      className="inline-flex min-h-[48px] items-center rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-canvas"
+                      className="inline-flex min-h-[48px] items-center rounded-full border border-border-strong bg-surface px-5 py-2 text-sm font-bold text-ink hover:bg-canvas"
                     >
-                      Cần ôn lại
+                      {t.review.hardBtn}
                     </button>
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => void handleReviewOutcome(activeCard, "matched")}
-                      className="inline-flex min-h-[48px] items-center rounded-input bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover"
+                      className="inline-flex min-h-[48px] items-center rounded-full bg-primary px-6 py-2 text-sm font-bold text-primary-foreground hover:bg-primary-hover"
                     >
-                      Đã thuộc
+                      {t.review.easyBtn}
                     </button>
                   </div>
                 </div>
@@ -392,14 +415,18 @@ export function ReviewQueue() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {renderSection(
-            "Hiểu (Receptive)",
-            "Xem ký hiệu và nhận diện đúng nghĩa tiếng Việt.",
+            locale === "en" ? "Receptive Recognition" : "Hiểu (Receptive)",
+            locale === "en"
+              ? "Watch the ASL sign video and recall its meaning."
+              : "Xem ký hiệu và nhận diện đúng nghĩa tiếng Việt.",
             state.receptive,
             "receptive",
           )}
           {renderSection(
-            "Tự ký (Expressive)",
-            "Nhớ nghĩa tiếng Việt và tự thực hiện lại ký hiệu.",
+            locale === "en" ? "Expressive Production" : "Tự ký (Expressive)",
+            locale === "en"
+              ? "See the word and perform the ASL gesture accurately."
+              : "Nhớ nghĩa tiếng Việt và tự thực hiện lại ký hiệu.",
             state.expressive,
             "expressive",
           )}
@@ -408,4 +435,3 @@ export function ReviewQueue() {
     </div>
   );
 }
-
