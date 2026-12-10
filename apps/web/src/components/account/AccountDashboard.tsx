@@ -32,6 +32,10 @@ import {
   setActiveLocalAccountId,
   type LocalLearnerAccount,
 } from "@/lib/api/rich-browser-catalog";
+import {
+  loadCloudUserProfile,
+  saveCloudUserProfile,
+} from "@/lib/auth/firestore-sync";
 import { getOrCreateInstallationId } from "@/lib/storage/installation";
 
 type Profile = z.infer<typeof contracts.profile>;
@@ -139,9 +143,12 @@ export function AccountDashboard() {
     registerWithEmail,
     signInWithGoogle,
     signOut,
+    updateDisplayName,
+    sendPasswordReset,
     clearAuthError,
   } = useApi();
   const { locale, t } = usePreferences();
+  const isEn = locale === "en";
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [localAccount, setLocalAccount] = useState<LocalLearnerAccount>(() =>
@@ -185,7 +192,7 @@ export function AccountDashboard() {
     setState({ status: "loading" });
     const installationId = getOrCreateInstallationId();
     try {
-      const [profile, progressRes, savedRes, consentsList, analytics, leaderboard, lp] =
+      const [profile, progressRes, savedRes, consentsList, analytics, leaderboard, lp, cloudProfile] =
         await Promise.all([
           client.me(),
           client.progress(),
@@ -194,15 +201,27 @@ export function AccountDashboard() {
           client.analytics(),
           client.leaderboard(),
           client.learningProfile().catch(() => null),
+          user?.uid ? loadCloudUserProfile(user.uid) : Promise.resolve(null),
         ]);
 
       const activeLocal = getActiveLocalAccount();
       setLocalAccount(activeLocal);
       setLocalAccounts(listLocalAccounts());
-      setEditName(profile.display_name || activeLocal.displayName);
-      setEditEmail(user?.email ?? activeLocal.email);
-      if (lp) {
+      setEditName(
+        cloudProfile?.displayName ||
+          user?.displayName ||
+          profile.display_name ||
+          activeLocal.displayName,
+      );
+      setEditEmail(cloudProfile?.email ?? user?.email ?? activeLocal.email);
+      if (cloudProfile?.level) {
+        setEditLevel(cloudProfile.level);
+      } else if (lp) {
         setEditLevel(lp.level);
+      }
+      if (cloudProfile?.dailyGoalXp) {
+        setEditDailyXp(cloudProfile.dailyGoalXp);
+      } else if (lp) {
         setEditDailyXp(lp.daily_goal_xp);
       }
 
@@ -358,6 +377,20 @@ export function AccountDashboard() {
       setLocalAccount(updatedAccount);
       setLocalAccounts(nextList);
 
+      if (user) {
+        await updateDisplayName(editName.trim()).catch(() => {});
+        await saveCloudUserProfile(user.uid, {
+          displayName: editName.trim(),
+          email: user.email ?? editEmail.trim(),
+          level: editLevel,
+          dailyGoalXp: editDailyXp,
+          preferredTopics: updatedAccount.preferredTopics,
+          totalXp: state.status === "ready" ? state.analytics.total_xp : 60,
+          streakDays:
+            state.status === "ready" ? state.analytics.current_streak_days : 3,
+        });
+      }
+
       await client
         .saveLearningProfile({
           daily_goal_xp: editDailyXp,
@@ -369,8 +402,11 @@ export function AccountDashboard() {
       await loadAccount();
       setNotice({
         kind: "success",
-        text:
-          locale === "en"
+        text: user
+          ? isEn
+            ? "Saved profile & synced to Firebase Cloud!"
+            : "Đã lưu hồ sơ và đồng bộ lên Firebase!"
+          : isEn
             ? "Saved profile details and daily XP goal."
             : "Đã lưu thông tin tài khoản và mục tiêu XP hằng ngày.",
       });
@@ -632,18 +668,162 @@ export function AccountDashboard() {
         subtitle={t.banners.account.subtitle}
         icon={<GreetingHandsIcon className="h-4 w-4" />}
         action={
-          !useMockApi && authStatus === "authenticated" ? (
+          user ? (
             <button
               type="button"
               onClick={() => void signOut()}
               className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-bold text-ink shadow-sm transition-colors duration-state hover:bg-canvas"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Đăng xuất</span>
+              <span>{isEn ? "Sign Out" : "Đăng xuất"}</span>
             </button>
           ) : null
         }
       />
+
+      {isFirebaseConfigured && !user ? (
+        <section
+          aria-label={isEn ? "Firebase Account Sign In" : "Đăng nhập tài khoản Firebase"}
+          className="rounded-panel border border-primary/30 bg-surface p-6 shadow-sm"
+        >
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+            <div className="max-w-lg space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>SignBridge Cloud · Firebase Auth</span>
+              </span>
+              <h2 className="text-xl font-bold text-ink">
+                {isEn
+                  ? "Sign in or create an account to sync your progress"
+                  : "Đăng nhập hoặc tạo tài khoản để đồng bộ dữ liệu học"}
+              </h2>
+              <p className="text-sm text-ink-muted">
+                {isEn
+                  ? "Connected to Firebase project signbridge-c0b9c. Sign in with Google or Email to save XP, saved words, and goals across devices."
+                  : "Kết nối Firebase project signbridge-c0b9c để đồng bộ XP, từ đã lưu và mục tiêu học tập trên mọi thiết bị."}
+              </p>
+              {authError ? (
+                <div
+                  role="alert"
+                  className="rounded-input border border-error/30 bg-error-bg px-3 py-2 text-xs font-semibold text-error"
+                >
+                  {authError}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="w-full max-w-md space-y-3 rounded-panel border border-border bg-canvas p-4">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAuthError();
+                    setAuthMode("signin");
+                  }}
+                  className={`flex-1 rounded-full py-1.5 text-xs font-bold ${
+                    authMode === "signin"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-surface text-ink-muted"
+                  }`}
+                >
+                  {isEn ? "Sign In" : "Đăng nhập"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAuthError();
+                    setAuthMode("register");
+                  }}
+                  className={`flex-1 rounded-full py-1.5 text-xs font-bold ${
+                    authMode === "register"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-surface text-ink-muted"
+                  }`}
+                >
+                  {isEn ? "Create Account" : "Đăng ký"}
+                </button>
+              </div>
+
+              <form onSubmit={handleAuthSubmit} className="space-y-2.5">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email address"
+                  aria-label="Firebase email"
+                  className="min-h-[42px] w-full rounded-input border border-border-strong bg-surface px-3 text-sm text-ink"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isEn ? "Password (min 6 chars)" : "Mật khẩu (tối thiểu 6 ký tự)"}
+                  aria-label="Firebase password"
+                  className="min-h-[42px] w-full rounded-input border border-border-strong bg-surface px-3 text-sm text-ink"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="submit"
+                    disabled={authBusy}
+                    className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-full bg-primary px-4 text-xs font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+                  >
+                    {authBusy
+                      ? isEn
+                        ? "Please wait..."
+                        : "Đang xử lý..."
+                      : authMode === "signin"
+                        ? isEn
+                          ? "Sign In with Email"
+                          : "Đăng nhập Email"
+                        : isEn
+                          ? "Create Account"
+                          : "Tạo tài khoản"}
+                  </button>
+                  {email.trim() && authMode === "signin" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void sendPasswordReset(email.trim())
+                          .then(() =>
+                            setNotice({
+                              kind: "success",
+                              text: isEn
+                                ? `Password reset email sent to ${email.trim()}.`
+                                : `Đã gửi email đặt lại mật khẩu tới ${email.trim()}.`,
+                            }),
+                          )
+                          .catch(() =>
+                            setNotice({
+                              kind: "error",
+                              text: isEn
+                                ? "Could not send password reset email."
+                                : "Không gửi được email đặt lại mật khẩu.",
+                            }),
+                          );
+                      }}
+                      className="text-xs font-semibold text-primary hover:underline"
+                    >
+                      {isEn ? "Forgot password?" : "Quên mật khẩu?"}
+                    </button>
+                  ) : null}
+                </div>
+              </form>
+
+              <button
+                type="button"
+                disabled={authBusy}
+                onClick={() => void handleGoogleSignIn()}
+                className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-4 text-xs font-bold text-ink hover:bg-canvas disabled:opacity-60"
+              >
+                <span>{isEn ? "Continue with Google" : "Tiếp tục với Google"}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Learner Profile & Progress Overview */}
       <section
@@ -652,15 +832,23 @@ export function AccountDashboard() {
       >
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2
-              id="profile-overview-heading"
-              className="text-[24px] font-semibold leading-[32px] text-ink"
-            >
-              {state.profile.display_name}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="profile-overview-heading"
+                className="text-[24px] font-semibold leading-[32px] text-ink"
+              >
+                {user?.displayName || state.profile.display_name}
+              </h2>
+              {user ? (
+                <span className="rounded-full bg-success-bg px-2.5 py-0.5 text-xs font-bold text-success">
+                  Firebase Cloud Sync Active
+                </span>
+              ) : null}
+            </div>
             <p className="mt-1 text-sm text-ink-muted">
-              Vai trò: {ROLE_LABELS[state.profile.role]} · Ngôn ngữ giao diện:{" "}
-              {state.profile.settings.locale.toUpperCase()}
+              {isEn ? "Role" : "Vai trò"}:{" "}
+              {isEn ? state.profile.role : ROLE_LABELS[state.profile.role]} ·{" "}
+              {isEn ? "Display" : "Ngôn ngữ giao diện"}: {locale.toUpperCase()}
               {user?.email ? ` · ${user.email}` : ""}
             </p>
           </div>
@@ -669,25 +857,35 @@ export function AccountDashboard() {
             className="inline-flex min-h-[44px] items-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
           >
             <Bookmark className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>Từ đã lưu ({state.savedCount})</span>
+            <span>
+              {isEn
+                ? `Saved Signs (${state.savedCount})`
+                : `Từ đã lưu (${state.savedCount})`}
+            </span>
           </Link>
         </div>
 
         <dl className="mt-6 grid gap-4 sm:grid-cols-3">
           <div className="rounded-input border border-border bg-canvas p-4">
-            <dt className="text-sm text-ink-muted">Bài đang học</dt>
+            <dt className="text-sm text-ink-muted">
+              {isEn ? "In-progress lessons" : "Bài đang học"}
+            </dt>
             <dd className="mt-1 text-[24px] font-semibold leading-[32px] text-ink">
               {inProgressCount}
             </dd>
           </div>
           <div className="rounded-input border border-border bg-canvas p-4">
-            <dt className="text-sm text-ink-muted">Bài đã hoàn thành</dt>
+            <dt className="text-sm text-ink-muted">
+              {isEn ? "Completed lessons" : "Bài đã hoàn thành"}
+            </dt>
             <dd className="mt-1 text-[24px] font-semibold leading-[32px] text-ink">
               {completedCount}
             </dd>
           </div>
           <div className="rounded-input border border-border bg-canvas p-4">
-            <dt className="text-sm text-ink-muted">Từ vựng đã lưu</dt>
+            <dt className="text-sm text-ink-muted">
+              {isEn ? "Saved vocabulary" : "Từ vựng đã lưu"}
+            </dt>
             <dd className="mt-1 text-[24px] font-semibold leading-[32px] text-ink">
               {state.savedCount}
             </dd>
@@ -886,7 +1084,9 @@ export function AccountDashboard() {
             id="analytics-heading"
             className="text-[24px] font-semibold leading-[32px] text-ink"
           >
-            Thống kê học tập &amp; Chuỗi ngày
+            {isEn
+              ? "Learning Analytics & Streak"
+              : "Thống kê học tập & Chuỗi ngày"}
           </h2>
         </div>
 
@@ -894,26 +1094,32 @@ export function AccountDashboard() {
           <div className="rounded-input border border-border bg-canvas p-4">
             <dt className="flex items-center gap-1.5 text-sm text-ink-muted">
               <Flame className="h-4 w-4 text-primary" aria-hidden="true" />
-              <span>Chuỗi hiện tại</span>
+              <span>{isEn ? "Current streak" : "Chuỗi hiện tại"}</span>
             </dt>
             <dd className="mt-1 text-[24px] font-semibold text-ink">
-              {state.analytics.current_streak_days} ngày
+              {state.analytics.current_streak_days} {isEn ? "days" : "ngày"}
             </dd>
           </div>
           <div className="rounded-input border border-border bg-canvas p-4">
-            <dt className="text-sm text-ink-muted">Tổng XP</dt>
+            <dt className="text-sm text-ink-muted">
+              {isEn ? "Total XP" : "Tổng XP"}
+            </dt>
             <dd className="mt-1 text-[24px] font-semibold text-ink">
               {state.analytics.total_xp} XP
             </dd>
           </div>
           <div className="rounded-input border border-border bg-canvas p-4">
-            <dt className="text-sm text-ink-muted">Độ chính xác</dt>
+            <dt className="text-sm text-ink-muted">
+              {isEn ? "Accuracy" : "Độ chính xác"}
+            </dt>
             <dd className="mt-1 text-[24px] font-semibold text-ink">
               {state.analytics.accuracy_percent}%
             </dd>
           </div>
           <div className="rounded-input border border-border bg-canvas p-4">
-            <dt className="text-sm text-ink-muted">Tổng lượt luyện</dt>
+            <dt className="text-sm text-ink-muted">
+              {isEn ? "Total attempts" : "Tổng lượt luyện"}
+            </dt>
             <dd className="mt-1 text-[24px] font-semibold text-ink">
               {state.analytics.total_attempts}
             </dd>
@@ -950,11 +1156,18 @@ export function AccountDashboard() {
               id="leaderboard-heading"
               className="text-[24px] font-semibold leading-[32px] text-ink"
             >
-              Bảng xếp hạng học viên
+              {isEn ? "Learner Leaderboard" : "Bảng xếp hạng học viên"}
             </h2>
           </div>
           <span className="rounded-input bg-canvas px-3 py-1 text-sm font-semibold text-ink">
-            {state.leaderboard.my_rank ? `Hạng của bạn: #${state.leaderboard.my_rank}` : "Chưa xếp hạng"} · {state.leaderboard.my_total_xp} XP
+            {state.leaderboard.my_rank
+              ? isEn
+                ? `Your rank: #${state.leaderboard.my_rank}`
+                : `Hạng của bạn: #${state.leaderboard.my_rank}`
+              : isEn
+                ? "Unranked"
+                : "Chưa xếp hạng"}{" "}
+            · {state.leaderboard.my_total_xp} XP
           </span>
         </div>
 
@@ -1019,13 +1232,13 @@ export function AccountDashboard() {
             id="consents-heading"
             className="text-[24px] font-semibold leading-[32px] text-ink"
           >
-            Quản lý quyền riêng tư
+            {isEn ? "Privacy & Camera Consents" : "Quản lý quyền riêng tư"}
           </h2>
         </div>
         <p className="mt-2 text-sm leading-5 text-ink-muted">
-          Ba quyền dưới đây hoạt động độc lập. Bạn có thể bật hoặc thu hồi từng
-          quyền bất kỳ lúc nào mà không ảnh hưởng đến việc học nghĩa và tra từ
-          điển.
+          {isEn
+            ? "Each permission below is independent. Toggle or revoke any permission at any time without affecting lessons or dictionary lookup."
+            : "Ba quyền dưới đây hoạt động độc lập. Bạn có thể bật hoặc thu hồi từng quyền bất kỳ lúc nào mà không ảnh hưởng đến việc học nghĩa và tra từ điển."}
         </p>
 
         {notice ? (

@@ -5,12 +5,15 @@ import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
+  updateProfile,
   type Auth,
   type User,
 } from "firebase/auth";
+import { getFirestore, type Firestore } from "firebase/firestore";
 import type { FirebaseWebConfig } from "@/lib/env";
 
 export interface AuthUser {
@@ -28,10 +31,13 @@ export interface WebAuthAdapter {
   registerWithEmail: (email: string, password: string) => Promise<AuthUser>;
   signInWithGoogle: () => Promise<AuthUser>;
   signOut: () => Promise<void>;
+  updateDisplayName?: (displayName: string) => Promise<AuthUser | null>;
+  sendPasswordReset?: (email: string) => Promise<void>;
 }
 
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
+let cachedDb: Firestore | null = null;
 let emulatorConnected = false;
 
 function mapFirebaseUser(user: User | null): AuthUser | null {
@@ -71,11 +77,22 @@ function initFirebaseAuth(config: FirebaseWebConfig): Auth {
   return cachedAuth;
 }
 
+export function getFirebaseFirestore(): Firestore | null {
+  if (!cachedApp) return null;
+  if (!cachedDb) {
+    cachedDb = getFirestore(cachedApp);
+  }
+  return cachedDb;
+}
+
 /**
- * Maps Firebase Auth error codes to safe Vietnamese user-facing messages
+ * Maps Firebase Auth error codes to safe bilingual user-facing messages
  * without ever exposing tokens or internal credentials.
  */
-export function mapFirebaseAuthError(error: unknown): string {
+export function mapFirebaseAuthError(
+  error: unknown,
+  locale: "en" | "vi" = "vi",
+): string {
   const code =
     typeof error === "object" &&
     error !== null &&
@@ -83,6 +100,29 @@ export function mapFirebaseAuthError(error: unknown): string {
     typeof (error as { code?: unknown }).code === "string"
       ? (error as { code: string }).code
       : "";
+
+  if (locale === "en") {
+    switch (code) {
+      case "auth/invalid-credential":
+      case "auth/wrong-password":
+      case "auth/user-not-found":
+        return "Incorrect email or password.";
+      case "auth/invalid-email":
+        return "Please enter a valid email address.";
+      case "auth/email-already-in-use":
+        return "An account with this email already exists.";
+      case "auth/weak-password":
+        return "Password must be at least 6 characters long.";
+      case "auth/too-many-requests":
+        return "Too many attempts. Please wait a few minutes and try again.";
+      case "auth/popup-closed-by-user":
+        return "Sign-in popup was closed before finishing.";
+      case "auth/network-request-failed":
+        return "Network error while contacting authentication service.";
+      default:
+        return "Unable to authenticate right now. Please try again.";
+    }
+  }
 
   switch (code) {
     case "auth/invalid-credential":
@@ -160,6 +200,14 @@ export function createFirebaseWebAuthAdapter(
     },
     signOut: async () => {
       await firebaseSignOut(auth);
+    },
+    updateDisplayName: async (displayName: string) => {
+      if (!auth.currentUser) return null;
+      await updateProfile(auth.currentUser, { displayName });
+      return mapFirebaseUser(auth.currentUser);
+    },
+    sendPasswordReset: async (email: string) => {
+      await sendPasswordResetEmail(auth, email);
     },
   };
 }

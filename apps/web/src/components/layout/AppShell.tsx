@@ -221,13 +221,23 @@ export function AppShell({
               )}
             </button>
 
-            <Link
-              href="/account"
-              aria-label={locale === "en" ? "Open profile & settings" : "Mở hồ sơ & cài đặt"}
-              className="hidden h-[38px] w-[38px] items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-sm transition-transform hover:scale-105 sm:inline-flex"
-            >
-              SB
-            </Link>
+            {api?.isFirebaseConfigured && !api.user ? (
+              <Link
+                href="/account"
+                className="inline-flex min-h-[38px] items-center rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover"
+              >
+                {locale === "en" ? "Sign In" : "Đăng nhập"}
+              </Link>
+            ) : (
+              <Link
+                href="/account"
+                title={api?.user?.displayName || api?.user?.email || "Profile"}
+                aria-label={locale === "en" ? "Open profile & settings" : "Mở hồ sơ & cài đặt"}
+                className="hidden h-[38px] w-[38px] items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-sm transition-transform hover:scale-105 sm:inline-flex"
+              >
+                {(api?.user?.displayName?.[0] || api?.user?.email?.[0] || "S").toUpperCase()}B
+              </Link>
+            )}
           </div>
         </div>
       </header>

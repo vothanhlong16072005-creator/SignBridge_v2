@@ -1,6 +1,10 @@
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
-import { RICH_CATALOG_SIGNS, RICH_SIGN_BY_GLOSS } from "@/lib/api/rich-browser-catalog";
+import {
+  getSignInstruction,
+  RICH_CATALOG_SIGNS,
+  RICH_SIGN_BY_GLOSS,
+} from "@/lib/api/rich-browser-catalog";
 
 type AssistantChatResult = z.infer<typeof contracts.assistantChatResult>;
 type ReferencedSign = z.infer<typeof contracts.assistantReferencedSign>;
@@ -119,13 +123,13 @@ export function answerAslQuestion(
         .slice(0, 3)
         .map(
           (s) =>
-            `• ${s.gloss.toUpperCase()} (${s.meaning_vi}): ${s.instructions_vi}${s.media.length > 0 ? " [Video ready]" : ""}`,
+            `• ${s.gloss.toUpperCase()}: ${getSignInstruction(s.gloss, "en", s.instructions_vi)}${s.media.length > 0 ? " [Video ready]" : ""}`,
         )
         .join("\n");
       return {
         request_id: requestId,
         provider: "llm",
-        reply: `Here is how to sign ${primary.gloss.toUpperCase()}:\n${details}\n\nOpen the sign card below to watch at 0.5× slow motion or practice in Studio.`,
+        reply: `Here is how to sign ${primary.gloss.toUpperCase()}:\n${details}\n\nOpen the sign card below to watch the demo or practice in Studio.`,
         referenced_signs: matches.map(toReferencedSign),
       };
     }

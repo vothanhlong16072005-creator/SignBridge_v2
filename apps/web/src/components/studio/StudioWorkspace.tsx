@@ -120,7 +120,8 @@ export function StudioWorkspace({
   releaseWindowMs = DEFAULT_STABILIZER_CONFIG.releaseWindowMs,
 }: StudioWorkspaceProps = {}) {
   const { client } = useApi();
-  const { t } = usePreferences();
+  const { locale: prefLocale, t } = usePreferences();
+  const isEn = prefLocale === "en";
 
   const [mode, setMode] = useState<StudioMode>("sign-to-sentence");
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>("idle");
@@ -136,7 +137,7 @@ export function StudioWorkspace({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingValue, setEditingValue] = useState("");
 
-  const [locale, setLocale] = useState<"vi" | "en">("vi");
+  const [locale, setLocale] = useState<"vi" | "en">(() => prefLocale);
   const [preserveNegation, setPreserveNegation] = useState(true);
   const [composeState, setComposeState] = useState<ComposeStatus>({
     state: "idle",
@@ -607,7 +608,13 @@ export function StudioWorkspace({
               onClick={() => setShowSupportedAiSigns((prev) => !prev)}
               className="rounded-full border border-border-strong bg-canvas px-3 py-1 text-xs font-semibold text-ink hover:bg-surface"
             >
-              {showSupportedAiSigns ? "Ẩn 28 từ AI" : "Xem 28 từ AI nhận diện"}
+              {showSupportedAiSigns
+                ? isEn
+                  ? "Hide 28 AI Signs"
+                  : "Ẩn 28 từ AI"
+                : isEn
+                  ? "Show 28 AI Signs"
+                  : "Xem 28 từ AI nhận diện"}
             </button>
           </div>
         </div>
@@ -642,7 +649,9 @@ export function StudioWorkspace({
               : "text-ink-muted hover:bg-canvas hover:text-ink"
           }`}
         >
-          Ký hiệu → Câu
+          <span>
+            {isEn ? "Sign → Sentence (AI)" : "Ký hiệu → Câu"}
+          </span>
         </button>
         <button
           type="button"
@@ -655,7 +664,7 @@ export function StudioWorkspace({
               : "text-ink-muted hover:bg-canvas hover:text-ink"
           }`}
         >
-          Văn bản → Video
+          <span>{isEn ? "Text → Sign Video" : "Văn bản → Video"}</span>
         </button>
       </div>
 

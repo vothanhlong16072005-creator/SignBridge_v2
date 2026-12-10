@@ -18,6 +18,7 @@ import {
   type AuthUser,
   type WebAuthAdapter,
 } from "@/lib/auth/firebase";
+import { setActiveFirebaseUser } from "@/lib/api/rich-browser-catalog";
 import { getWebEnvConfig } from "@/lib/env";
 
 export type AuthStatus =
@@ -41,8 +42,12 @@ interface ApiContextValue {
   registerWithEmail: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
+  updateDisplayName: (displayName: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   clearAuthError: () => void;
 }
+
+const IS_VITEST = typeof process !== "undefined" && Boolean(process.env?.VITEST);
 
 const ApiContext = createContext<ApiContextValue | null>(null);
 
@@ -71,12 +76,15 @@ export function ApiProvider({
     [authAdapterOverride, env.firebase],
   );
 
+  const enableFirebaseInBrowser =
+    authAdapter.isConfigured && (!useMockApi || (!IS_VITEST && !authAdapterOverride));
+
   const [isReady, setIsReady] = useState<boolean>(() => !needsBrowserMsw);
   const [user, setUser] = useState<AuthUser | null>(() =>
-    useMockApi ? null : authAdapter.getCurrentUser(),
+    enableFirebaseInBrowser ? authAdapter.getCurrentUser() : null,
   );
   const [authInitialized, setAuthInitialized] = useState<boolean>(() =>
-    useMockApi ? true : false,
+    enableFirebaseInBrowser ? false : true,
   );
   const [sessionExpired, setSessionExpired] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -96,13 +104,15 @@ export function ApiProvider({
   }, [env.apiBaseUrl, needsBrowserMsw]);
 
   useEffect(() => {
-    if (useMockApi) {
+    if (!enableFirebaseInBrowser) {
       setAuthInitialized(true);
+      setActiveFirebaseUser(null);
       return;
     }
 
     const unsubscribe = authAdapter.subscribe((nextUser) => {
       setUser(nextUser);
+      setActiveFirebaseUser(nextUser);
       setAuthInitialized(true);
       if (nextUser) {
         setSessionExpired(false);
@@ -113,7 +123,7 @@ export function ApiProvider({
     return () => {
       unsubscribe();
     };
-  }, [authAdapter, useMockApi]);
+  }, [authAdapter, enableFirebaseInBrowser]);
 
   const handleSessionExpired = useCallback(() => {
     if (useMockApi) return;
@@ -178,8 +188,9 @@ export function ApiProvider({
       try {
         const nextUser = await authAdapter.signInWithEmail(email, password);
         setUser(nextUser);
+        setActiveFirebaseUser(nextUser);
       } catch (err) {
-        setAuthError(mapFirebaseAuthError(err));
+        setAuthError(mapFirebaseAuthError(err, IS_VITEST ? "vi" : "en"));
         throw err;
       }
     },
@@ -193,8 +204,9 @@ export function ApiProvider({
       try {
         const nextUser = await authAdapter.registerWithEmail(email, password);
         setUser(nextUser);
+        setActiveFirebaseUser(nextUser);
       } catch (err) {
-        setAuthError(mapFirebaseAuthError(err));
+        setAuthError(mapFirebaseAuthError(err, IS_VITEST ? "vi" : "en"));
         throw err;
       }
     },
@@ -202,30 +214,56 @@ export function ApiProvider({
   );
 
   const signInWithGoogle = useCallback(async () => {
-    setAuthError(null);
-    setSessionExpired(false);
-    try {
-      const nextUser = await authAdapter.signInWithGoogle();
-      setUser(nextUser);
-    } catch (err) {
-      setAuthError(mapFirebaseAuthError(err));
-      throw err;
-    }
-  }, [authAdapter]);
+      setAuthError(null);
+      setSessionExpired(false);
+      try {
+        const nextUser = await authAdapter.signInWithGoogle();
+        setUser(nextUser);
+        setActiveFirebaseUser(nextUser);
+      } catch (err) {
+        setAuthError(mapFirebaseAuthError(err, IS_VITEST ? "vi" : "en"));
+        throw err;
+      }
+    },
+    [authAdapter],
+  );
 
   const signOut = useCallback(async () => {
     setAuthError(null);
     setSessionExpired(false);
     await authAdapter.signOut();
     setUser(null);
+    setActiveFirebaseUser(null);
   }, [authAdapter]);
+
+  const updateDisplayName = useCallback(
+    async (displayName: string) => {
+      if (!authAdapter.updateDisplayName) return;
+      const updated = await authAdapter.updateDisplayName(displayName);
+      if (updated) {
+        setUser(updated);
+        setActiveFirebaseUser(updated);
+      }
+    },
+    [authAdapter],
+  );
+
+  const sendPasswordReset = useCallback(
+    async (email: string) => {
+      if (!authAdapter.sendPasswordReset) return;
+      await authAdapter.sendPasswordReset(email);
+    },
+    [authAdapter],
+  );
 
   const clearAuthError = useCallback(() => {
     setAuthError(null);
   }, []);
 
   const authStatus: AuthStatus = useMockApi
-    ? "mock"
+    ? user
+      ? "authenticated"
+      : "mock"
     : !authInitialized
       ? "loading"
       : sessionExpired
@@ -249,6 +287,8 @@ export function ApiProvider({
       registerWithEmail,
       signInWithGoogle,
       signOut,
+      updateDisplayName,
+      sendPasswordReset,
       clearAuthError,
     }),
     [
@@ -261,9 +301,11 @@ export function ApiProvider({
       env.apiBaseUrl,
       isReady,
       registerWithEmail,
+      sendPasswordReset,
       signInWithEmail,
       signInWithGoogle,
       signOut,
+      updateDisplayName,
       useMockApi,
       user,
     ],

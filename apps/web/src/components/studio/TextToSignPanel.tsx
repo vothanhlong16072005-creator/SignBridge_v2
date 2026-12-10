@@ -5,6 +5,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, Download, Film, Loader2, Play
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
 import { resolvePlaybackUrl } from "@/lib/media-url";
 import {
@@ -18,6 +19,8 @@ type RenderVideoResult = z.infer<typeof contracts.renderVideoResult>;
 
 export function TextToSignPanel() {
   const { client, apiBaseUrl } = useApi();
+  const { locale } = usePreferences();
+  const isEn = locale === "en";
   const [catalog, setCatalog] = useState<SignSummary[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -120,7 +123,7 @@ export function TextToSignPanel() {
     try {
       const result = await client.renderStudioVideo({
         text: inputText.trim(),
-        locale: "vi",
+        locale,
         fallback_fingerspell: true,
         speed: renderSpeed,
       });
@@ -197,19 +200,31 @@ export function TextToSignPanel() {
               htmlFor="text-to-sign-input"
               className="block text-sm font-semibold text-ink"
             >
-              Nhập câu tiếng Việt hoặc gloss tiếng Anh
+              {isEn
+                ? "Enter an English sentence or ASL glosses"
+                : "Nhập câu tiếng Việt hoặc gloss tiếng Anh"}
             </label>
             <p className="mt-1 text-xs text-ink-muted">
-              Ví dụ: <code>uống nước</code>, <code>water milk</code> hoặc{" "}
-              <code>tôi uống nước với táo</code>. Hệ thống chỉ phát ký hiệu có
-              trong catalog công khai và đánh dấu rõ từ chưa có video.
+              {isEn ? (
+                <>
+                  Try: <code>hello friend please help me</code>, <code>eat drink water</code>, or{" "}
+                  <code>i go home</code>. Matched signs stream sequentially from our 66-sign catalog.
+                </>
+              ) : (
+                <>
+                  Ví dụ: <code>hello friend</code>, <code>uống nước</code> hoặc{" "}
+                  <code>i go home</code>. Hệ thống chỉ phát ký hiệu có trong catalog và tự động đánh vần chữ cái.
+                </>
+              )}
             </p>
             <textarea
               id="text-to-sign-input"
               rows={3}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
-              placeholder="Ví dụ: uống nước không tên_riêng"
+              placeholder={
+                isEn ? "e.g. hello friend please help me" : "Ví dụ: hello friend please help me"
+              }
               className="mt-2 w-full rounded-input border border-border-strong bg-canvas px-3 py-2 text-base text-ink placeholder:text-ink-muted/70"
             />
           </div>
@@ -231,7 +246,13 @@ export function TextToSignPanel() {
             >
               <Video className="h-4 w-4" aria-hidden="true" />
               <span>
-                {loadingCatalog ? "Đang tải catalog…" : "Tạo chuỗi video"}
+                {loadingCatalog
+                  ? isEn
+                    ? "Loading catalog..."
+                    : "Đang tải catalog…"
+                  : isEn
+                    ? "Generate Video Sequence"
+                    : "Tạo chuỗi video"}
               </span>
             </button>
 
@@ -247,7 +268,13 @@ export function TextToSignPanel() {
                 <Film className="h-4 w-4" aria-hidden="true" />
               )}
               <span>
-                {renderingLongVideo ? "Đang ghép video…" : "Tạo 1 video dài mượt"}
+                {renderingLongVideo
+                  ? isEn
+                    ? "Rendering..."
+                    : "Đang ghép video…"
+                  : isEn
+                    ? "Render Seamless Video"
+                    : "Tạo 1 video dài mượt"}
               </span>
             </button>
 
@@ -259,9 +286,9 @@ export function TextToSignPanel() {
               }
               className="min-h-[44px] rounded-input border border-border-strong bg-surface px-3 text-xs font-semibold text-ink"
             >
-              <option value={1}>Tốc độ 1×</option>
-              <option value={0.75}>Tốc độ 0.75×</option>
-              <option value={0.5}>Tốc độ 0.5×</option>
+              <option value={1}>{isEn ? "Speed 1×" : "Tốc độ 1×"}</option>
+              <option value={0.75}>{isEn ? "Speed 0.75×" : "Tốc độ 0.75×"}</option>
+              <option value={0.5}>{isEn ? "Speed 0.5×" : "Tốc độ 0.5×"}</option>
             </select>
 
             {matchedItems.length > 1 ? (
@@ -276,7 +303,13 @@ export function TextToSignPanel() {
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
                 <span>
-                  {autoSequencePlay ? "Dừng phát nối tiếp" : "Phát nối tiếp"}
+                  {autoSequencePlay
+                    ? isEn
+                      ? "Stop Sequencer"
+                      : "Dừng phát nối tiếp"
+                    : isEn
+                      ? "Play Sequentially"
+                      : "Phát nối tiếp"}
                 </span>
               </button>
             ) : null}
@@ -321,29 +354,37 @@ export function TextToSignPanel() {
           </div>
 
           {stitchedPlaybackUrl ? (
-            <div className="overflow-hidden rounded-video border border-border bg-camera-surround">
-              <video
-                ref={stitchedVideoRef}
-                key={`${stitchedPlaybackUrl}-${activeRenderSegIdx}`}
-                src={stitchedPlaybackUrl}
-                controls
-                autoPlay={activeRenderSegIdx > 0}
-                playsInline
-                aria-label="Video mẫu dài đã ghép"
-                onTimeUpdate={(e) =>
-                  setRenderTimeMs(Math.round(e.currentTarget.currentTime * 1000))
-                }
-                onEnded={() => {
-                  if (
-                    renderedVideo &&
-                    activeRenderSegIdx + 1 < renderedVideo.segments.length
-                  ) {
-                    setActiveRenderSegIdx((prev) => prev + 1);
-                  }
-                }}
-                className="aspect-video w-full object-contain"
+            stitchedPlaybackUrl.includes("youtube.com/embed/") ? (
+              <SignVideoPlayer
+                title={activeRenderedSegment?.gloss ?? "ASL Clip"}
+                gloss={activeRenderedSegment?.gloss ?? "ASL"}
+                videoUrl={stitchedPlaybackUrl}
               />
-            </div>
+            ) : (
+              <div className="overflow-hidden rounded-video border border-border bg-camera-surround">
+                <video
+                  ref={stitchedVideoRef}
+                  key={`${stitchedPlaybackUrl}-${activeRenderSegIdx}`}
+                  src={stitchedPlaybackUrl}
+                  controls
+                  autoPlay={activeRenderSegIdx > 0}
+                  playsInline
+                  aria-label="Video mẫu dài đã ghép"
+                  onTimeUpdate={(e) =>
+                    setRenderTimeMs(Math.round(e.currentTarget.currentTime * 1000))
+                  }
+                  onEnded={() => {
+                    if (
+                      renderedVideo &&
+                      activeRenderSegIdx + 1 < renderedVideo.segments.length
+                    ) {
+                      setActiveRenderSegIdx((prev) => prev + 1);
+                    }
+                  }}
+                  className="aspect-video w-full object-contain"
+                />
+              </div>
+            )
           ) : null}
 
           <ul className="flex flex-wrap gap-2" aria-label="Mốc từ trong video dài">

@@ -16,8 +16,10 @@ import {
 import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
 import { PracticeCameraPanel } from "@/components/practice/PracticeCameraPanel";
+import { getSignInstruction } from "@/lib/api/rich-browser-catalog";
 import { createUuidV4 } from "@/lib/utils/uuid";
 
 type LessonDetail = z.infer<typeof contracts.lessonDetail>;
@@ -107,6 +109,8 @@ type RunnerState =
 
 export function LessonRunner({ lessonId }: { lessonId: string }) {
   const { client } = useApi();
+  const { locale } = usePreferences();
+  const isEn = locale === "en";
   const [state, setState] = useState<RunnerState>({ status: "loading" });
   const [assisted, setAssisted] = useState(false);
   const [showHint, setShowHint] = useState(false);
@@ -480,25 +484,35 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
           aria-hidden="true"
         />
         <h1 className="mt-4 text-[32px] font-semibold leading-[40px] text-ink">
-          Hoàn thành bài học!
+          {isEn ? "Lesson Complete!" : "Hoàn thành bài học!"}
         </h1>
         <p className="mt-2 text-base text-ink-muted">
-          Bạn đã hoàn tất {state.lesson.steps.length} ký hiệu trong{" "}
-          <strong>{state.lesson.title}</strong> (phiên bản v
-          {state.lockedRevision}). Các mục đã được lên lịch ôn tập.
+          {isEn ? (
+            <>
+              You completed {state.lesson.steps.length} signs in{" "}
+              <strong>{state.lesson.title}</strong> (v{state.lockedRevision}). Items
+              have been scheduled for review.
+            </>
+          ) : (
+            <>
+              Bạn đã hoàn tất {state.lesson.steps.length} ký hiệu trong{" "}
+              <strong>{state.lesson.title}</strong> (phiên bản v
+              {state.lockedRevision}). Các mục đã được lên lịch ôn tập.
+            </>
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/learn"
             className="inline-flex min-h-[48px] items-center justify-center rounded-input bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
           >
-            Về trang Học
+            {isEn ? "Back to Learn" : "Về trang Học"}
           </Link>
           <Link
             href="/review"
             className="inline-flex min-h-[48px] items-center justify-center rounded-input border border-border-strong bg-surface px-6 py-3 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
           >
-            Xem hàng đợi ôn tập
+            {isEn ? "Open Review Queue" : "Xem hàng đợi ôn tập"}
           </Link>
         </div>
       </div>
@@ -518,16 +532,20 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
           className="inline-flex min-h-[44px] items-center gap-2 rounded-input px-2 py-1 text-sm font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Quay lại Học</span>
+          <span>{isEn ? "Back to Learn" : "Quay lại Học"}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="inline-flex items-center gap-1.5 rounded-input border border-border bg-surface px-3 py-1.5 font-medium text-ink-muted">
             <Lock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>Khóa phiên bản v{state.lockedRevision}</span>
+            <span>
+              {isEn ? `Locked v${state.lockedRevision}` : `Khóa phiên bản v${state.lockedRevision}`}
+            </span>
           </span>
           <span className="rounded-input bg-primary px-3 py-1.5 font-semibold text-primary-foreground">
-            Từ {state.currentPosition + 1} / {state.lesson.steps.length}
+            {isEn
+              ? `Sign ${state.currentPosition + 1} / ${state.lesson.steps.length}`
+              : `Từ ${state.currentPosition + 1} / ${state.lesson.steps.length}`}
           </span>
         </div>
       </div>
@@ -555,6 +573,12 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
             const itemIdx = SUBSTEP_ORDER.indexOf(stepKey);
             const isCurrent = stepKey === state.subStep;
             const isDone = itemIdx < currentIdx;
+            const enLabels: Record<LessonSubStep, string> = {
+              watch: "1. Watch Demo",
+              quiz: "2. Meaning Check",
+              recall: "3. Active Recall",
+              practice: "4. Camera Practice",
+            };
             return (
               <li
                 key={stepKey}
@@ -567,7 +591,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                       : "border-border bg-surface text-ink-muted"
                 }`}
               >
-                {SUBSTEP_LABELS[stepKey]}
+                {isEn ? enLabels[stepKey] : SUBSTEP_LABELS[stepKey]}
               </li>
             );
           })}
@@ -624,21 +648,27 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
           {state.subStep === "watch" && activeSign ? (
             <div className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                Bước 1 · Quan sát mẫu
+                {isEn ? "Step 1 · Watch ASL Demo" : "Bước 1 · Quan sát mẫu"}
               </p>
               <h2 className="text-[24px] font-semibold leading-[32px] text-ink">
-                {activeSign.gloss.toUpperCase()} — {activeSign.meaning_vi}
+                {isEn
+                  ? activeSign.gloss.toUpperCase()
+                  : `${activeSign.gloss.toUpperCase()} — ${activeSign.meaning_vi}`}
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
-                {state.currentSignDetail?.instructions_vi ??
-                  "Quan sát hình bàn tay, hướng chuyển động và tốc độ chậm 0.5× nếu cần."}
+                {getSignInstruction(
+                  activeSign.gloss,
+                  locale,
+                  state.currentSignDetail?.instructions_vi ??
+                    "Quan sát hình bàn tay, hướng chuyển động và tốc độ chậm 0.5× nếu cần.",
+                )}
               </p>
               <button
                 type="button"
                 onClick={() => void transitionSubStep("quiz")}
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-input bg-primary px-5 py-3 text-base font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
               >
-                <span>Tiếp theo: Chọn nghĩa</span>
+                <span>{isEn ? "Next: Quick Check" : "Tiếp theo: Chọn nghĩa"}</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
@@ -648,7 +678,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                  Bước 2 · Chọn nghĩa đúng
+                  {isEn ? "Step 2 · Quick Recognition Check" : "Bước 2 · Chọn nghĩa đúng"}
                 </p>
                 <button
                   type="button"
@@ -656,18 +686,19 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-input border border-border-strong px-3 py-1 text-xs font-semibold text-ink hover:bg-canvas"
                 >
                   <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Xem lại gợi ý</span>
+                  <span>{isEn ? "Show Hint" : "Xem lại gợi ý"}</span>
                 </button>
               </div>
 
               <h2 className="text-xl font-semibold text-ink">
-                Ký hiệu vừa xem có nghĩa là gì?
+                {isEn ? "Which ASL sign matches this video?" : "Ký hiệu vừa xem có nghĩa là gì?"}
               </h2>
 
               {showHint ? (
                 <div className="rounded-input border border-warning/30 bg-warning-bg p-3 text-sm text-warning">
-                  Gợi ý: {activeSign.gloss.toUpperCase()} thuộc chủ đề{" "}
-                  {activeSign.topic}. (Lượt này được đánh dấu có trợ giúp)
+                  {isEn
+                    ? `Hint: ${activeSign.gloss.toUpperCase()} belongs to topic "${activeSign.topic}".`
+                    : `Gợi ý: ${activeSign.gloss.toUpperCase()} thuộc chủ đề ${activeSign.topic}. (Lượt này được đánh dấu có trợ giúp)`}
                 </div>
               ) : null}
 
@@ -686,9 +717,9 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                           : "border-border-strong bg-surface text-ink hover:bg-canvas"
                       }`}
                     >
-                      <span>{opt.meaning_vi}</span>
+                      <span>{isEn ? opt.gloss.toUpperCase() : opt.meaning_vi}</span>
                       <span className="text-xs font-medium uppercase text-ink-muted">
-                        {opt.gloss}
+                        {isEn ? opt.meaning_vi : opt.gloss}
                       </span>
                     </button>
                   );
@@ -717,7 +748,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                   }}
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-input bg-primary px-5 py-3 text-base font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
                 >
-                  <span>Tiếp theo: Ẩn mẫu và tự nhớ</span>
+                  <span>{isEn ? "Next: Recall & Practice" : "Tiếp theo: Ẩn mẫu và tự nhớ"}</span>
                   <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </button>
               ) : null}
@@ -727,14 +758,17 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
           {state.subStep === "recall" && activeSign ? (
             <div className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-primary">
-                Bước 3 · Tự nhớ lại ký hiệu
+                {isEn ? "Step 3 · Active Recall" : "Bước 3 · Tự nhớ lại ký hiệu"}
               </p>
               <h2 className="text-[24px] font-semibold leading-[32px] text-ink">
-                Tự nhớ: &ldquo;{activeSign.meaning_vi}&rdquo;
+                {isEn
+                  ? `Recall: ${activeSign.gloss.toUpperCase()}`
+                  : `Tự nhớ: "${activeSign.meaning_vi}"`}
               </h2>
               <p className="text-sm leading-6 text-ink-muted">
-                Thử nhớ lại vị trí bàn tay và hướng chuyển động trước khi mở
-                camera luyện tập.
+                {isEn
+                  ? "Visualize hand position and movement before practicing with your camera."
+                  : "Thử nhớ lại vị trí bàn tay và hướng chuyển động trước khi mở camera luyện tập."}
               </p>
 
               <button
@@ -743,7 +777,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-input bg-primary px-5 py-3 text-base font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
               >
                 <Camera className="h-5 w-5" aria-hidden="true" />
-                <span>Tiếp theo: Mở camera luyện</span>
+                <span>{isEn ? "Next: Open Practice Camera" : "Tiếp theo: Mở camera luyện"}</span>
               </button>
 
               <button
@@ -753,7 +787,11 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                 className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-canvas"
               >
                 <CameraOff className="h-4 w-4" aria-hidden="true" />
-                <span>Không dùng camera — Hoàn tất phần Hiểu</span>
+                <span>
+                  {isEn
+                    ? "Skip camera & continue"
+                    : "Không dùng camera — Hoàn tất phần Hiểu"}
+                </span>
               </button>
             </div>
           ) : null}

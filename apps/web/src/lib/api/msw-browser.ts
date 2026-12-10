@@ -4,6 +4,7 @@ import { createMockHandlers } from "@signbridge/api-sdk/mock";
 import { answerAslQuestion } from "@/lib/api/asl-assistant-engine";
 import {
   DEFAULT_BROWSER_DUE_GLOSSES,
+  getActiveFirebaseUser,
   getActiveLocalAccount,
   RICH_CATALOG_LESSONS,
   RICH_CATALOG_SIGNS,
@@ -98,10 +99,11 @@ function createRichBrowserHandlers(baseUrl: string) {
     }),
 
     http.get(base + "/me", () => {
+      const fbUser = getActiveFirebaseUser();
       const profile = getActiveLocalAccount();
       return HttpResponse.json({
         id: profile.id,
-        display_name: profile.displayName,
+        display_name: fbUser?.displayName || fbUser?.email?.split("@")[0] || profile.displayName,
         role: profile.role,
         permissions: [],
         settings: { locale: "en" },
@@ -224,11 +226,13 @@ function createRichBrowserHandlers(baseUrl: string) {
     }),
 
     http.get(base + "/leaderboard", () => {
+      const fbUser = getActiveFirebaseUser();
       const profile = getActiveLocalAccount();
+      const myName = fbUser?.displayName || fbUser?.email?.split("@")[0] || profile.displayName;
       const matched = completedAttempts.filter((a) => a.outcome === "matched").length;
       const myXp = 60 + matched * 15;
       const peers = [
-        { user_id: profile.id, display_name: profile.displayName, total_xp: myXp, is_me: true },
+        { user_id: profile.id, display_name: myName, total_xp: myXp, is_me: true },
         { user_id: "2d51725d-915a-4b1f-9449-28151a680b02", display_name: "Maya Lin", total_xp: 240, is_me: false },
         { user_id: "3d51725d-915a-4b1f-9449-28151a680b03", display_name: "Learner Minh", total_xp: 165, is_me: false },
       ].sort((a, b) => b.total_xp - a.total_xp || a.user_id.localeCompare(b.user_id));

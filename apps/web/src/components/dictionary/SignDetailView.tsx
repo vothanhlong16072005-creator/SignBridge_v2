@@ -12,8 +12,10 @@ import {
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { PracticeCameraPanel } from "@/components/practice/PracticeCameraPanel";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import { getSignInstruction } from "@/lib/api/rich-browser-catalog";
 import { resolvePlaybackUrl } from "@/lib/media-url";
 
 type SignDetail = z.infer<typeof contracts.signDetail>;
@@ -33,6 +35,8 @@ const CONFUSABLE_NOTES: Record<string, string> = {
 
 export function SignDetailView({ signId }: { signId: string }) {
   const { client, apiBaseUrl } = useApi();
+  const { locale } = usePreferences();
+  const isEn = locale === "en";
   const [state, setState] = useState<DetailState>({ status: "loading" });
   const [saving, setSaving] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
@@ -110,9 +114,10 @@ export function SignDetailView({ signId }: { signId: string }) {
   const primaryVideo = sign.media.find(
     (m) => m.kind === "video" && m.is_primary && !m.revoked_at,
   );
-  const confusableNote =
-    CONFUSABLE_NOTES[sign.gloss.toLowerCase()] ??
-    "Chú ý quan sát hình bàn tay, hướng chuyển động và nét mặt cùng lúc.";
+  const confusableNote = isEn
+    ? "Pay attention to handshape, palm orientation, and facial expression together."
+    : CONFUSABLE_NOTES[sign.gloss.toLowerCase()] ??
+      "Chú ý quan sát hình bàn tay, hướng chuyển động và nét mặt cùng lúc.";
 
   return (
     <div className="space-y-6">
@@ -122,16 +127,16 @@ export function SignDetailView({ signId }: { signId: string }) {
           className="inline-flex min-h-[44px] items-center gap-2 rounded-input px-2 py-1 text-sm font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Quay lại kết quả từ điển</span>
+          <span>{isEn ? "Back to Dictionary" : "Quay lại kết quả từ điển"}</span>
         </Link>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
           <SignVideoPlayer
-            title={sign.meaning_vi}
+            title={isEn ? sign.gloss.toUpperCase() : sign.meaning_vi}
             gloss={sign.gloss}
-            meaningVi={sign.meaning_vi}
+            meaningVi={isEn ? undefined : sign.meaning_vi}
             videoUrl={resolvePlaybackUrl(primaryVideo, apiBaseUrl)}
             posterUrl={sign.poster_url}
           />
@@ -146,7 +151,7 @@ export function SignDetailView({ signId }: { signId: string }) {
               {sign.practice_available ? (
                 <span className="inline-flex items-center gap-1.5 rounded-input bg-success-bg px-2.5 py-1 text-xs font-semibold text-success">
                   <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Hỗ trợ luyện camera</span>
+                  <span>{isEn ? "AI Camera Practice" : "Hỗ trợ luyện camera"}</span>
                 </span>
               ) : null}
             </div>
@@ -154,9 +159,15 @@ export function SignDetailView({ signId }: { signId: string }) {
             <h1 className="mt-3 text-[32px] font-semibold leading-[40px] text-ink">
               {sign.gloss.toUpperCase()}
             </h1>
-            <p className="mt-1 text-xl font-medium text-ink-muted">
-              Nghĩa: {sign.meaning_vi}
-            </p>
+            {!isEn ? (
+              <p className="mt-1 text-xl font-medium text-ink-muted">
+                Nghĩa: {sign.meaning_vi}
+              </p>
+            ) : (
+              <p className="mt-1 text-sm font-medium text-ink-muted">
+                Vietnamese: {sign.meaning_vi}
+              </p>
+            )}
 
             <div className="mt-6 flex flex-wrap gap-3">
               <button
@@ -175,7 +186,15 @@ export function SignDetailView({ signId }: { signId: string }) {
                 ) : (
                   <Bookmark className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>{isSaved ? "Đã lưu từ" : "Lưu từ"}</span>
+                <span>
+                  {isSaved
+                    ? isEn
+                      ? "Saved"
+                      : "Đã lưu từ"
+                    : isEn
+                      ? "Save Sign"
+                      : "Lưu từ"}
+                </span>
               </button>
 
               {sign.practice_available ? (
@@ -185,7 +204,7 @@ export function SignDetailView({ signId }: { signId: string }) {
                   className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-input bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors duration-state hover:bg-primary-hover"
                 >
                   <Camera className="h-4 w-4" aria-hidden="true" />
-                  <span>Luyện từ này</span>
+                  <span>{isEn ? "Practice This Sign" : "Luyện từ này"}</span>
                 </button>
               ) : null}
             </div>
@@ -195,34 +214,39 @@ export function SignDetailView({ signId }: { signId: string }) {
           <section className="space-y-4 rounded-panel border border-border bg-surface p-6 shadow-sm">
             <div>
               <h2 className="text-base font-semibold text-ink">
-                Nghĩa theo ngữ cảnh &amp; hướng dẫn
+                {isEn
+                  ? "How to Sign & Handshape Guide"
+                  : "Nghĩa theo ngữ cảnh & hướng dẫn"}
               </h2>
               <p className="mt-1 text-sm leading-6 text-ink-muted">
-                {sign.instructions_vi}
+                {getSignInstruction(sign.gloss, locale, sign.instructions_vi)}
               </p>
             </div>
 
             <div className="rounded-input border border-border bg-canvas p-4">
               <div className="flex items-center gap-2 text-sm font-semibold text-warning">
                 <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Lưu ý cặp từ dễ nhầm</span>
+                <span>{isEn ? "Practice Tip" : "Lưu ý cặp từ dễ nhầm"}</span>
               </div>
               <p className="mt-1 text-sm leading-5 text-ink">{confusableNote}</p>
             </div>
 
             <div>
-              <h2 className="text-base font-semibold text-ink">Biến thể</h2>
+              <h2 className="text-base font-semibold text-ink">
+                {isEn ? "Regional Variants" : "Biến thể"}
+              </h2>
               {sign.variants.length === 0 ? (
                 <p className="mt-1 text-sm text-ink-muted">
-                  Hiện chưa có biến thể vùng miền khác cho mục này (Phiên bản v
-                  {sign.content_revision}).
+                  {isEn
+                    ? `No regional variants recorded yet (Revision v${sign.content_revision}).`
+                    : `Hiện chưa có biến thể vùng miền khác cho mục này (Phiên bản v${sign.content_revision}).`}
                 </p>
               ) : (
                 <ul className="mt-2 space-y-1 text-sm text-ink-muted">
                   {sign.variants.map((variant) => (
                     <li key={variant.variant_label}>
-                      • {variant.variant_label} ({variant.media_ids.length} tư
-                      liệu)
+                      • {variant.variant_label} ({variant.media_ids.length}{" "}
+                      {isEn ? "clips" : "tư liệu"})
                     </li>
                   ))}
                 </ul>

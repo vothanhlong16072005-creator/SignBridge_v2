@@ -22,6 +22,7 @@ import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { PageBanner } from "@/components/ui/PageBanner";
 import { AlphabetCardsIcon } from "@/components/ui/SignBridgeIcons";
 import { SignVideoPlayer } from "@/components/video/SignVideoPlayer";
+import { getSignInstruction } from "@/lib/api/rich-browser-catalog";
 import { resolvePlaybackUrl } from "@/lib/media-url";
 import { createUuidV4 } from "@/lib/utils/uuid";
 
@@ -509,22 +510,26 @@ export function ReviewQueue() {
                       className="space-y-4 rounded-panel border-2 border-border-strong bg-canvas p-6 text-center shadow-sm"
                     >
                       <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                        Mặt trước — Nghĩa tiếng Việt
+                        {locale === "en" ? "Front — ASL Prompt" : "Mặt trước — Nghĩa tiếng Việt"}
                       </p>
                       <p className="text-[28px] font-bold leading-[36px] text-ink">
-                        {sign?.meaning_vi ?? activeCard.sign_id}
+                        {locale === "en"
+                          ? (sign?.gloss.toUpperCase() ?? activeCard.sign_id)
+                          : (sign?.meaning_vi ?? activeCard.sign_id)}
                       </p>
                       {activeCard.skill === "receptive" && playbackUrl ? (
                         <SignVideoPlayer
                           title={sign?.meaning_vi ?? activeCard.sign_id}
                           gloss={sign?.gloss ?? activeCard.sign_id}
-                          meaningVi={sign?.meaning_vi}
+                          meaningVi={locale === "en" ? undefined : sign?.meaning_vi}
                           videoUrl={playbackUrl}
                           className="mx-auto max-w-md text-left"
                         />
                       ) : null}
                       <p className="text-sm text-ink-muted">
-                        Hãy hình dung hoặc tự thực hiện ký hiệu, sau đó bấm lật thẻ.
+                        {locale === "en"
+                          ? "Visualize or perform the ASL gesture, then flip to check details."
+                          : "Hãy hình dung hoặc tự thực hiện ký hiệu, sau đó bấm lật thẻ."}
                       </p>
                     </motion.div>
                   ) : (
@@ -536,7 +541,7 @@ export function ReviewQueue() {
                       className="space-y-4 rounded-panel border-2 border-primary/50 bg-canvas p-6 text-center shadow-sm"
                     >
                       <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                        Mặt sau — ASL Gloss
+                        {locale === "en" ? "Back — ASL Gloss & Guide" : "Mặt sau — ASL Gloss"}
                       </p>
                       <p className="text-[32px] font-bold leading-[40px] text-ink">
                         {sign ? sign.gloss.toUpperCase() : activeCard.sign_id}
@@ -546,14 +551,18 @@ export function ReviewQueue() {
                       </p>
                       {detail?.instructions_vi ? (
                         <p className="rounded-input border border-border bg-surface px-4 py-2.5 text-sm text-ink">
-                          {detail.instructions_vi}
+                          {getSignInstruction(
+                            sign?.gloss ?? "",
+                            locale,
+                            detail.instructions_vi,
+                          )}
                         </p>
                       ) : null}
                       {playbackUrl ? (
                         <SignVideoPlayer
                           title={sign?.meaning_vi ?? activeCard.sign_id}
                           gloss={sign?.gloss ?? activeCard.sign_id}
-                          meaningVi={sign?.meaning_vi}
+                          meaningVi={locale === "en" ? undefined : sign?.meaning_vi}
                           videoUrl={playbackUrl}
                           className="mx-auto max-w-md text-left"
                         />

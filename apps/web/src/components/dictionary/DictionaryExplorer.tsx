@@ -18,16 +18,16 @@ import {
 type SignSummary = z.infer<typeof contracts.signSummary>;
 
 const TOPIC_OPTIONS = [
-  { value: "", label: "Tất cả chủ đề" },
-  { value: "greetings", label: "Chào hỏi (greetings)" },
-  { value: "basics", label: "Giao tiếp cơ bản (basics)" },
-  { value: "daily", label: "Sinh hoạt (daily)" },
-  { value: "family", label: "Gia đình (family)" },
-  { value: "food", label: "Ăn uống (food)" },
-  { value: "numbers", label: "Số đếm (numbers)" },
-  { value: "colors", label: "Màu sắc (colors)" },
-  { value: "alphabet", label: "Bảng chữ cái (alphabet)" },
-  { value: "animals", label: "Động vật (animals)" },
+  { value: "", labelEn: "All topics", labelVi: "Tất cả chủ đề" },
+  { value: "greetings", labelEn: "Greetings", labelVi: "Chào hỏi (greetings)" },
+  { value: "basics", labelEn: "Basics", labelVi: "Giao tiếp cơ bản (basics)" },
+  { value: "daily", labelEn: "Daily Life", labelVi: "Sinh hoạt (daily)" },
+  { value: "family", labelEn: "Family", labelVi: "Gia đình (family)" },
+  { value: "food", labelEn: "Food & Drink", labelVi: "Ăn uống (food)" },
+  { value: "numbers", labelEn: "Numbers", labelVi: "Số đếm (numbers)" },
+  { value: "colors", labelEn: "Colors", labelVi: "Màu sắc (colors)" },
+  { value: "alphabet", labelEn: "ASL Alphabet", labelVi: "Bảng chữ cái (alphabet)" },
+  { value: "animals", labelEn: "Animals", labelVi: "Động vật (animals)" },
 ] as const;
 
 type DictionaryState =
@@ -46,7 +46,8 @@ export function DictionaryExplorer({
   reverseSearchTestProps?: ReverseSearchTestProps;
 } = {}) {
   const { client } = useApi();
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
+  const isEn = locale === "en";
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -157,7 +158,7 @@ export function DictionaryExplorer({
             className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#0F172A] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-black dark:bg-white dark:text-[#07131F]"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
-            <span>Tra ngược bằng camera</span>
+            <span>{isEn ? "Reverse Camera Search" : "Tra ngược bằng camera"}</span>
           </button>
         }
       />
@@ -182,7 +183,9 @@ export function DictionaryExplorer({
               htmlFor="dictionary-search"
               className="block text-sm font-semibold text-ink"
             >
-              Tìm theo nghĩa Việt hoặc tiếng Anh
+              {isEn
+                ? "Search by English gloss or Vietnamese meaning"
+                : "Tìm theo nghĩa Việt hoặc tiếng Anh"}
             </label>
             <div className="relative mt-2">
               <Search
@@ -194,7 +197,7 @@ export function DictionaryExplorer({
                 type="search"
                 value={queryInput}
                 onChange={(e) => handleQueryChange(e.target.value)}
-                placeholder="Ví dụ: nước, nuoc, water..."
+                placeholder={isEn ? "e.g. hello, thankyou, water..." : "Ví dụ: nước, nuoc, water..."}
                 className="min-h-[44px] w-full rounded-input border border-border-strong bg-canvas pl-10 pr-4 text-base text-ink placeholder:text-ink-muted/70"
               />
             </div>
@@ -205,7 +208,7 @@ export function DictionaryExplorer({
               htmlFor="dictionary-topic"
               className="block text-sm font-semibold text-ink"
             >
-              Chủ đề
+              {isEn ? "Topic" : "Chủ đề"}
             </label>
             <select
               id="dictionary-topic"
@@ -215,7 +218,7 @@ export function DictionaryExplorer({
             >
               {TOPIC_OPTIONS.map((opt) => (
                 <option key={opt.value || "all"} value={opt.value}>
-                  {opt.label}
+                  {isEn ? opt.labelEn : opt.labelVi}
                 </option>
               ))}
             </select>
@@ -228,7 +231,7 @@ export function DictionaryExplorer({
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-input border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors duration-state hover:bg-canvas"
             >
               <X className="h-4 w-4" aria-hidden="true" />
-              <span>Xóa bộ lọc</span>
+              <span>{isEn ? "Clear filters" : "Xóa bộ lọc"}</span>
             </button>
           ) : null}
         </div>

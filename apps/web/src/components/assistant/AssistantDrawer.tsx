@@ -123,7 +123,7 @@ export function AssistantDrawer() {
           className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-lg transition-colors hover:bg-primary-hover"
         >
           <Bot className="h-5 w-5" aria-hidden="true" />
-          <span>Trợ lý ASL</span>
+          <span>{locale === "en" ? "ASL Assistant" : "Trợ lý ASL"}</span>
         </button>
       ) : (
         <section
@@ -134,7 +134,9 @@ export function AssistantDrawer() {
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               <h2 className="text-sm font-semibold text-ink">
-                Trợ lý ASL (RAG Từ điển)
+                {locale === "en"
+                  ? "ASL Assistant (66 Signs RAG)"
+                  : "Trợ lý ASL (RAG Từ điển)"}
               </h2>
             </div>
             <button
@@ -202,7 +204,11 @@ export function AssistantDrawer() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Hỏi về ký hiệu hoặc ngữ pháp ASL..."
+              placeholder={
+                locale === "en"
+                  ? "Ask about any ASL sign or grammar..."
+                  : "Hỏi về ký hiệu hoặc ngữ pháp ASL..."
+              }
               aria-label="Câu hỏi cho Trợ lý ASL"
               className="min-h-[44px] flex-1 rounded-input border border-border-strong bg-canvas px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             />
