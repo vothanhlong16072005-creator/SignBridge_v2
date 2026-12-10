@@ -19,9 +19,15 @@ type SignSummary = z.infer<typeof contracts.signSummary>;
 
 const TOPIC_OPTIONS = [
   { value: "", label: "Tất cả chủ đề" },
-  { value: "food", label: "Ăn uống (food)" },
-  { value: "animals", label: "Động vật (animals)" },
+  { value: "greetings", label: "Chào hỏi (greetings)" },
+  { value: "basics", label: "Giao tiếp cơ bản (basics)" },
   { value: "daily", label: "Sinh hoạt (daily)" },
+  { value: "family", label: "Gia đình (family)" },
+  { value: "food", label: "Ăn uống (food)" },
+  { value: "numbers", label: "Số đếm (numbers)" },
+  { value: "colors", label: "Màu sắc (colors)" },
+  { value: "alphabet", label: "Bảng chữ cái (alphabet)" },
+  { value: "animals", label: "Động vật (animals)" },
 ] as const;
 
 type DictionaryState =
@@ -80,7 +86,17 @@ export function DictionaryExplorer({
           topic: topicValue || undefined,
           limit: 50,
         });
-        setState({ status: "ready", items: res.items });
+        let items = [...res.items];
+        if (res.next_cursor) {
+          const page2 = await client.signs({
+            q: qValue.trim() || undefined,
+            topic: topicValue || undefined,
+            limit: 50,
+            cursor: res.next_cursor,
+          });
+          items = [...items, ...page2.items];
+        }
+        setState({ status: "ready", items });
       } catch {
         setState({
           status: "error",

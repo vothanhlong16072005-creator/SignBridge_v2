@@ -276,28 +276,28 @@ export function LearnDashboard() {
   };
 
   return (
-    <div className="space-y-10">
-      {/* 1. Preply Ocean Sky Hero Banner + Floating Stats */}
+    <div className="space-y-12">
+      {/* 1. Full-Bleed Preply Ocean Sky Hero Banner + Floating 5-Column Stats */}
       <RevealSection>
         <section aria-label={t.learn.heading} className="relative">
-          <div className="relative overflow-hidden rounded-[24px] sb-hero-gradient px-6 pb-16 pt-8 shadow-ocean md:px-10 md:pb-20 md:pt-10">
+          <div className="relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] -mt-6 w-screen overflow-hidden sb-hero-gradient px-4 pb-20 pt-10 shadow-ocean md:px-6 md:pb-24 md:pt-12 lg:px-8">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-white/15 blur-3xl"
+              className="pointer-events-none absolute -left-16 -top-16 h-72 w-72 rounded-full bg-white/15 blur-3xl"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-20 right-1/4 h-72 w-72 rounded-full bg-sky-200/25 blur-3xl"
+              className="pointer-events-none absolute -bottom-24 right-1/4 h-80 w-80 rounded-full bg-sky-200/25 blur-3xl"
             />
 
-            <div className="relative grid items-center gap-8 lg:grid-cols-12">
+            <div className="relative mx-auto grid max-w-[1280px] items-center gap-8 md:px-6 lg:grid-cols-12 lg:px-8">
               <div className="space-y-5 lg:col-span-7">
-                <div className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white/75 px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#0B1220] backdrop-blur-sm dark:border-white/25 dark:bg-white/15 dark:text-white">
+                <div className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white/80 px-3.5 py-1.5 text-xs font-bold tracking-wide text-[#0B1220] backdrop-blur-sm dark:border-white/25 dark:bg-white/15 dark:text-white">
                   <AiVisionIcon className="h-5 w-5" />
                   <span>{t.hero.eyebrow}</span>
                 </div>
 
-                <h1 className="text-[clamp(2rem,3.6vw,3.15rem)] font-bold leading-[1.12] tracking-tight">
+                <h1 className="text-[clamp(2.15rem,4vw,3.4rem)] font-bold leading-[1.1] tracking-tight">
                   {t.hero.title}
                 </h1>
 
@@ -317,10 +317,17 @@ export function LearnDashboard() {
                   ) : null}
 
                   <Link
-                    href="/dictionary"
-                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-black/20 bg-white/40 px-5 py-3 text-sm font-bold text-[#0B1220] backdrop-blur-sm transition-colors hover:bg-white/70 dark:border-white/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
+                    href="/studio"
+                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border-2 border-black/20 bg-white/50 px-5 py-3 text-sm font-bold text-[#0B1220] backdrop-blur-sm transition-colors hover:bg-white/75 dark:border-white/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
                   >
                     <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+                    <span>{locale === "en" ? "Try AI Studio" : "Mở Studio AI"}</span>
+                  </Link>
+
+                  <Link
+                    href="/dictionary"
+                    className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-black/15 bg-white/35 px-5 py-3 text-sm font-semibold text-[#0B1220] transition-colors hover:bg-white/60 dark:border-white/25 dark:bg-white/5 dark:text-white dark:hover:bg-white/15"
+                  >
                     <span>{t.hero.secondaryCta}</span>
                   </Link>
                 </div>
@@ -328,7 +335,7 @@ export function LearnDashboard() {
 
               {/* Hero Human Signer Photo + Floating AI Feedback Card */}
               <div className="relative lg:col-span-5">
-                <div className="relative overflow-hidden rounded-[20px] border-2 border-white/60 bg-white/20 shadow-xl">
+                <div className="relative overflow-hidden rounded-[22px] border-4 border-white/80 bg-white/20 shadow-2xl">
                   <img
                     src="/images/ui/hero-signer.jpg"
                     alt={
@@ -339,7 +346,6 @@ export function LearnDashboard() {
                     className="aspect-[4/3] w-full object-cover"
                   />
 
-                  {/* Subtle Hand Landmark Dot Overlay */}
                   <div
                     aria-hidden="true"
                     className="pointer-events-none absolute right-[24%] top-[24%] h-14 w-14 rounded-full border-2 border-sky-300/80 bg-sky-400/15"
@@ -366,18 +372,29 @@ export function LearnDashboard() {
             </div>
           </div>
 
-          {/* 2. Elevated Floating 4-Stat Strip */}
-          <div className="relative z-10 mx-auto -mt-9 max-w-[1140px] px-2 md:px-6">
-            <div className="grid grid-cols-2 gap-4 rounded-[18px] border border-border bg-surface p-5 shadow-card md:grid-cols-4 md:divide-x md:divide-border">
+          {/* 2. Elevated Floating 5-Stat Strip (Matching Mẫu 1) */}
+          <div className="relative z-10 mx-auto -mt-10 max-w-[1180px] px-2 md:px-4">
+            <div className="grid grid-cols-2 gap-4 rounded-[20px] border border-border bg-surface p-5 shadow-card md:grid-cols-5 md:divide-x md:divide-border">
               {t.stats.map((item) => (
                 <div key={item.label} className="md:px-4 first:md:pl-2">
-                  <p className="text-[26px] font-bold leading-8 tracking-tight text-ink">
+                  <p className="text-[24px] font-bold leading-8 tracking-tight text-ink">
                     <AnimatedCounter value={item.value} suffix={item.suffix} />
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-ink">{item.label}</p>
                   <p className="text-xs text-ink-muted">{item.sub}</p>
                 </div>
               ))}
+              <div className="col-span-2 md:col-span-1 md:px-4">
+                <p className="text-[24px] font-bold leading-8 tracking-tight text-primary">
+                  100%
+                </p>
+                <p className="mt-0.5 text-sm font-semibold text-ink">
+                  {locale === "en" ? "On-Device Privacy" : "Bảo mật cục bộ"}
+                </p>
+                <p className="text-xs text-ink-muted">
+                  {locale === "en" ? "Local AI Camera" : "Xử lý tại trình duyệt"}
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -871,6 +888,87 @@ export function LearnDashboard() {
                 </div>
               </section>
             </div>
+          </div>
+        </section>
+      </RevealSection>
+
+      {/* 7. How SignBridge Works + About Section */}
+      <RevealSection delay={0.1}>
+        <section
+          aria-label={locale === "en" ? "How SignBridge Works" : "SignBridge hoạt động như thế nào"}
+          className="grid gap-6 rounded-[24px] border border-border bg-surface p-6 shadow-card md:p-8 lg:grid-cols-12"
+        >
+          <div className="space-y-4 lg:col-span-5">
+            <p className="text-xs font-bold uppercase tracking-wider text-primary">
+              {locale === "en" ? "ABOUT SIGNBRIDGE" : "GIỚI THIỆU SIGNBRIDGE"}
+            </p>
+            <h2 className="text-[26px] font-bold leading-[34px] text-ink">
+              {locale === "en"
+                ? "Visual-first ASL learning powered by real demos & local AI."
+                : "Học ngôn ngữ ký hiệu trực quan bằng video thật và AI ngay trên thiết bị."}
+            </h2>
+            <p className="text-sm leading-6 text-ink-muted">
+              {locale === "en"
+                ? "Designed specifically for Deaf, hard-of-hearing learners and hearing allies. Watch native WLASL clips in slow motion, verify your handshape offline with our 28-class ONNX model, and retain long-term with 3D SM-2 flashcards."
+                : "Thiết kế tối ưu cho người Điếc/khiếm thính và người mới học. Quan sát 51 video ký hiệu chuẩn ở tốc độ chậm 0.5×, chấm động tác tay bằng mô hình AI 28 lớp ngay trong trình duyệt và ôn tập bền vững với Flashcard 3D."}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link
+                href="/studio"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary-hover"
+              >
+                <span>{locale === "en" ? "Open Live AI Studio" : "Mở Studio dịch ký hiệu"}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/help"
+                className="inline-flex min-h-[44px] items-center rounded-full border border-border-strong bg-canvas px-5 py-2 text-xs font-bold text-ink hover:bg-surface"
+              >
+                {locale === "en" ? "Read Guide & FAQ" : "Hướng dẫn sử dụng"}
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+            {[
+              {
+                step: "01",
+                title: locale === "en" ? "Watch 0.5× Video" : "Xem video chậm 0.5×",
+                body:
+                  locale === "en"
+                    ? "51 native sign videos across greetings, food, family, numbers & A–Z."
+                    : "51 video ký hiệu thật thuộc chủ đề chào hỏi, đời sống, gia đình, số đếm và A–Z.",
+              },
+              {
+                step: "02",
+                title: locale === "en" ? "Real-Time AI Match" : "Nhận diện AI trực tiếp",
+                body:
+                  locale === "en"
+                    ? "MediaPipe 21-point hand tracking + 28-class ONNX inference directly in browser."
+                    : "MediaPipe bắt 21 khớp tay + mô hình ONNX 28 lớp chạy trực tiếp qua camera.",
+              },
+              {
+                step: "03",
+                title: locale === "en" ? "3D SM-2 Review" : "Ôn tập Flashcard 3D",
+                body:
+                  locale === "en"
+                    ? "Separate Receptive & Expressive scheduling with instant video flip cards."
+                    : "Tách riêng kỹ năng Hiểu và Tự ký cùng thẻ lật 3D có sẵn video đối chiếu.",
+              },
+            ].map((card) => (
+              <div
+                key={card.step}
+                className="flex flex-col justify-between rounded-panel border border-border bg-canvas p-4"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                  {card.step}
+                </span>
+                <div className="mt-4 space-y-1.5">
+                  <h3 className="text-sm font-bold text-ink">{card.title}</h3>
+                  <p className="text-xs leading-5 text-ink-muted">{card.body}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       </RevealSection>

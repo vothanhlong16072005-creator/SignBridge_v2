@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, Download, Film, Loader2, Play, Video } from "lucide-react";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
@@ -34,13 +34,20 @@ export function TextToSignPanel() {
   const [renderError, setRenderError] = useState<string | null>(null);
   const [renderSpeed, setRenderSpeed] = useState<0.5 | 0.75 | 1>(1);
   const [renderTimeMs, setRenderTimeMs] = useState(0);
+  const [activeRenderSegIdx, setActiveRenderSegIdx] = useState(0);
+  const stitchedVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
     setCatalogError(null);
     try {
-      const res = await client.signs({ limit: 50 });
-      setCatalog(res.items);
+      const page1 = await client.signs({ limit: 50 });
+      let all = [...page1.items];
+      if (page1.next_cursor) {
+        const page2 = await client.signs({ limit: 50, cursor: page1.next_cursor });
+        all = [...all, ...page2.items];
+      }
+      setCatalog(all);
     } catch {
       setCatalogError("Không thể tải catalog ký hiệu công khai.");
     } finally {
@@ -118,6 +125,17 @@ export function TextToSignPanel() {
         speed: renderSpeed,
       });
       setRenderedVideo(result);
+      setActiveRenderSegIdx(0);
+      for (const seg of result.segments) {
+        if (seg.sign_id && !signDetailsById[seg.sign_id]) {
+          void client
+            .sign(seg.sign_id)
+            .then((detail) => {
+              setSignDetailsById((prev) => ({ ...prev, [detail.id]: detail }));
+            })
+            .catch(() => {});
+        }
+      }
     } catch {
       setRenderError(
         "Chưa tạo được video ghép liền mạch trên server. Bạn vẫn có thể xem chuỗi từ từng thẻ bên dưới.",
@@ -132,17 +150,35 @@ export function TextToSignPanel() {
   const activeRenderedSegment = useMemo(() => {
     if (!renderedVideo) return null;
     return (
+      renderedVideo.segments[activeRenderSegIdx] ??
       renderedVideo.segments.find(
         (seg) => renderTimeMs >= seg.start_ms && renderTimeMs <= seg.end_ms,
       ) ??
       renderedVideo.segments[0] ??
       null
     );
-  }, [renderTimeMs, renderedVideo]);
+  }, [activeRenderSegIdx, renderTimeMs, renderedVideo]);
 
-  const stitchedPlaybackUrl = renderedVideo
-    ? resolvePlaybackUrl(renderedVideo.video_url, apiBaseUrl)
-    : null;
+  const activeSegmentPlaybackUrl = useMemo(() => {
+    const segSignId = activeRenderedSegment?.sign_id;
+    const detail = segSignId ? signDetailsById[segSignId] : null;
+    const media = detail?.media.find(
+      (m) => m.kind === "video" && m.is_primary && !m.revoked_at,
+    );
+    const resolvedSegmentUrl = resolvePlaybackUrl(media, apiBaseUrl);
+    if (resolvedSegmentUrl) return resolvedSegmentUrl;
+    return renderedVideo
+      ? resolvePlaybackUrl(renderedVideo.video_url, apiBaseUrl)
+      : null;
+  }, [activeRenderedSegment, apiBaseUrl, renderedVideo, signDetailsById]);
+
+  const stitchedPlaybackUrl = activeSegmentPlaybackUrl;
+
+  useEffect(() => {
+    if (stitchedVideoRef.current) {
+      stitchedVideoRef.current.playbackRate = renderSpeed;
+    }
+  }, [renderSpeed, stitchedPlaybackUrl]);
 
   const currentDetail = currentSignId ? signDetailsById[currentSignId] : null;
   const primaryVideo = currentDetail?.media.find(
@@ -287,13 +323,24 @@ export function TextToSignPanel() {
           {stitchedPlaybackUrl ? (
             <div className="overflow-hidden rounded-video border border-border bg-camera-surround">
               <video
+                ref={stitchedVideoRef}
+                key={`${stitchedPlaybackUrl}-${activeRenderSegIdx}`}
                 src={stitchedPlaybackUrl}
                 controls
+                autoPlay={activeRenderSegIdx > 0}
                 playsInline
                 aria-label="Video mẫu dài đã ghép"
                 onTimeUpdate={(e) =>
                   setRenderTimeMs(Math.round(e.currentTarget.currentTime * 1000))
                 }
+                onEnded={() => {
+                  if (
+                    renderedVideo &&
+                    activeRenderSegIdx + 1 < renderedVideo.segments.length
+                  ) {
+                    setActiveRenderSegIdx((prev) => prev + 1);
+                  }
+                }}
                 className="aspect-video w-full object-contain"
               />
             </div>

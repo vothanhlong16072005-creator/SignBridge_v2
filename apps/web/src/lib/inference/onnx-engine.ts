@@ -29,6 +29,9 @@ export class OnnxInferenceEngine {
   async load(modelUrl: string): Promise<void> {
     const ort = await import("onnxruntime-web");
     ort.env.wasm.numThreads = 1;
+    if (typeof window !== "undefined") {
+      ort.env.wasm.wasmPaths = "/ort/";
+    }
     this.ort = ort;
     this.session = await ort.InferenceSession.create(modelUrl, {
       executionProviders: ["wasm"],

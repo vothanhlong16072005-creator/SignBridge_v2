@@ -34,6 +34,11 @@ import {
   createEdgeInferenceClient,
   type EdgeInferenceClient,
 } from "@/lib/inference/worker-client";
+import {
+  LiveAslTranslator,
+  SIGNDETECT28_LABELS,
+  type LiveAiFrameResult,
+} from "@/lib/inference/live-mediapipe-onnx";
 import { stopMediaStreamTracks } from "@/components/practice/state-machine";
 import {
   clearAllTokens,
@@ -138,8 +143,25 @@ export function StudioWorkspace({
   });
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const liveTranslatorRef = useRef<LiveAslTranslator | null>(null);
   const mountedRef = useRef(true);
+
+  const isMockedTestHarness = Boolean(
+    capturePredictionProvider || captureFramesProvider || inferenceClientFactory,
+  );
+  const [autoLiveAi, setAutoLiveAi] = useState(true);
+  const [showSupportedAiSigns, setShowSupportedAiSigns] = useState(false);
+  const [liveAiInfo, setLiveAiInfo] = useState<LiveAiFrameResult>({
+    handsDetected: 0,
+    topLabel: null,
+    confidence: 0,
+    top3: [],
+    modelVersion: "asl-practice-signdetect28-1",
+    handTrackerReady: false,
+    onnxReady: false,
+  });
 
   const stabilizerConfig = useMemo<StabilizerConfig>(
     () => ({
@@ -162,6 +184,18 @@ export function StudioWorkspace({
     streamRef.current = null;
     if (videoRef.current) {
       videoRef.current.srcObject = null;
+    }
+    if (liveTranslatorRef.current) {
+      void liveTranslatorRef.current.dispose();
+      liveTranslatorRef.current = null;
+    }
+    if (canvasRef.current && !isMockedTestHarness) {
+      try {
+        const ctx = canvasRef.current.getContext("2d");
+        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      } catch {
+        // Ignore canvas context unavailable errors in headless jsdom
+      }
     }
     setCameraStatus("idle");
     if (notice) {
@@ -211,6 +245,69 @@ export function StudioWorkspace({
     }, 150);
     return () => clearInterval(interval);
   }, [cameraStatus, stabilizerConfig]);
+
+  useEffect(() => {
+    if (cameraStatus === "idle" || isMockedTestHarness) return;
+    let cancelled = false;
+    let rafId: number | null = null;
+    const translator = new LiveAslTranslator();
+    liveTranslatorRef.current = translator;
+
+    void translator.init().then((status) => {
+      if (cancelled) return;
+      setLiveAiInfo((prev) => ({
+        ...prev,
+        onnxReady: status.onnxReady,
+        handTrackerReady: status.handTrackerReady,
+        modelVersion: status.modelVersion,
+      }));
+
+      const tick = async () => {
+        if (cancelled) return;
+        if (videoRef.current && videoRef.current.readyState >= 2) {
+          const frameRes = await translator.processVideoFrame(
+            videoRef.current,
+            canvasRef.current,
+            performance.now(),
+          );
+          if (!cancelled) {
+            setLiveAiInfo(frameRes);
+            if (autoLiveAi && frameRes.topLabel && frameRes.confidence >= 0.72) {
+              setStabilizer((prev) =>
+                observePrediction(
+                  prev,
+                  {
+                    gloss: frameRes.topLabel!,
+                    confidence: frameRes.confidence,
+                    timestampMs: Date.now(),
+                  },
+                  stabilizerConfig,
+                ),
+              );
+            }
+          }
+        }
+        if (!cancelled) {
+          rafId = requestAnimationFrame(() => {
+            void tick();
+          });
+        }
+      };
+
+      rafId = requestAnimationFrame(() => {
+        void tick();
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      void translator.dispose();
+      if (liveTranslatorRef.current === translator) {
+        liveTranslatorRef.current = null;
+      }
+    };
+  }, [autoLiveAi, cameraStatus, isMockedTestHarness, stabilizerConfig]);
 
   const handleSwitchMode = (nextMode: StudioMode) => {
     if (nextMode !== "sign-to-sentence" && streamRef.current) {
@@ -269,7 +366,10 @@ export function StudioWorkspace({
       let result: { gloss: string; confidence: number } | null = null;
       if (capturePredictionProvider) {
         result = await capturePredictionProvider();
-      } else {
+      } else if (liveTranslatorRef.current) {
+        result = await liveTranslatorRef.current.predictNow();
+      }
+      if (!result && !capturePredictionProvider) {
         const frames = captureFramesProvider
           ? captureFramesProvider()
           : defaultFrames();
@@ -480,6 +580,51 @@ export function StudioWorkspace({
         icon={<StudioFilmIcon className="h-4 w-4" />}
       />
 
+      {/* On-Device AI Engine Status Bar */}
+      <div className="rounded-panel border border-border bg-surface p-4 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-success-bg px-3 py-1 text-xs font-bold text-success">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>AI Model: {liveAiInfo.modelVersion}</span>
+            </span>
+            <span className="text-xs font-medium text-ink-muted">
+              ONNX WebAssembly · MediaPipe 21-Point Hand Landmarks · 28 ASL Glosses
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={autoLiveAi}
+                onChange={(e) => setAutoLiveAi(e.target.checked)}
+                className="h-4 w-4 accent-primary"
+              />
+              <span>Auto Live Translate</span>
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowSupportedAiSigns((prev) => !prev)}
+              className="rounded-full border border-border-strong bg-canvas px-3 py-1 text-xs font-semibold text-ink hover:bg-surface"
+            >
+              {showSupportedAiSigns ? "Ẩn 28 từ AI" : "Xem 28 từ AI nhận diện"}
+            </button>
+          </div>
+        </div>
+        {showSupportedAiSigns ? (
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+            {SIGNDETECT28_LABELS.map((gloss) => (
+              <span
+                key={gloss}
+                className="rounded-full border border-border bg-canvas px-2.5 py-0.5 text-xs font-semibold text-ink"
+              >
+                {gloss.toUpperCase()}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
       {/* Mode Switch Tabs */}
       <div
         role="tablist"
@@ -577,12 +722,34 @@ export function StudioWorkspace({
                     aria-label="Xem trước camera Studio"
                     className="h-full w-full -scale-x-100 object-cover"
                   />
+                  <canvas
+                    ref={canvasRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                  />
 
-                  <div className="absolute left-3 top-3 rounded-input bg-camera-surround/95 px-3 py-1.5 text-xs font-semibold text-surface">
-                    {cameraStatus === "capturing"
-                      ? "Đang nhận diện ký hiệu…"
-                      : "Camera Studio sẵn sàng"}
+                  <div className="absolute left-3 top-3 flex items-center gap-2 rounded-input bg-camera-surround/95 px-3 py-1.5 text-xs font-semibold text-surface">
+                    <span>
+                      {cameraStatus === "capturing"
+                        ? "Đang nhận diện ký hiệu…"
+                        : liveAiInfo.handTrackerReady
+                          ? `MediaPipe + ONNX (${liveAiInfo.handsDetected} tay)`
+                          : "Camera Studio sẵn sàng"}
+                    </span>
                   </div>
+
+                  {liveAiInfo.top3.length > 0 ? (
+                    <div className="absolute bottom-3 left-3 right-3 flex flex-wrap gap-2 rounded-input bg-camera-surround/90 p-2.5 text-xs text-surface">
+                      {liveAiInfo.top3.map((cand) => (
+                        <span
+                          key={cand.gloss}
+                          className="rounded-full bg-primary/80 px-2.5 py-1 font-bold"
+                        >
+                          {cand.gloss.toUpperCase()} · {Math.round(cand.confidence * 100)}%
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface/15 bg-camera-surround px-4 py-3">

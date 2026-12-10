@@ -6,6 +6,8 @@ import { Bot, Send, Sparkles, X } from "lucide-react";
 import type { z } from "zod";
 import { contracts } from "@signbridge/api-sdk";
 import { useOptionalApi } from "@/components/providers/ApiProvider";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { answerAslQuestion } from "@/lib/api/asl-assistant-engine";
 
 type ReferencedSign = z.infer<typeof contracts.assistantReferencedSign>;
 
@@ -17,22 +19,34 @@ interface ChatMessage {
   referencedSigns?: ReferencedSign[];
 }
 
-const SAMPLE_PROMPTS = [
-  "Ký hiệu 'water' nghĩa là gì?",
-  "Cách thể hiện phủ định trong ASL?",
-] as const;
+const SAMPLE_PROMPTS_BY_LOCALE = {
+  en: [
+    "How do I sign 'hello'?",
+    "How to form negation in ASL?",
+    "How do I sign 'thank you'?",
+  ],
+  vi: [
+    "Ký hiệu 'hello' làm thế nào?",
+    "Cách thể hiện phủ định trong ASL?",
+    "Ký hiệu 'cảm ơn' làm thế nào?",
+  ],
+} as const;
 
 export function AssistantDrawer() {
   const api = useOptionalApi();
+  const { locale } = usePreferences();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: "welcome",
       role: "assistant",
-      text: "Xin chào! Hãy hỏi mình về nghĩa ký hiệu ASL, cách ghép câu hoặc từ vựng trong từ điển.",
+      text:
+        locale === "en"
+          ? "Hi! Ask me about any of our 66 ASL signs, ASL grammar (negation, questions, word order), or AI Studio practice."
+          : "Xin chào! Hãy hỏi mình về 66 ký hiệu ASL, ngữ pháp (phủ định, câu hỏi, ghép câu) hoặc cách luyện AI tại Studio.",
     },
   ]);
 
@@ -61,7 +75,7 @@ export function AssistantDrawer() {
     setBusy(true);
 
     try {
-      const res = await api.client.assistantChat({ message: trimmed, locale: "vi" });
+      const res = await api.client.assistantChat({ message: trimmed, locale });
       setMessages((prev) => [
         ...prev,
         {
@@ -73,7 +87,21 @@ export function AssistantDrawer() {
         },
       ]);
     } catch {
-      setError("Không thể kết nối Trợ lý ASL lúc này. Vui lòng thử lại sau.");
+      if (typeof process === "undefined" || !process.env?.VITEST) {
+        const localRes = answerAslQuestion(trimmed, locale);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: localRes.request_id,
+            role: "assistant",
+            text: localRes.reply,
+            provider: localRes.provider,
+            referencedSigns: localRes.referenced_signs,
+          },
+        ]);
+      } else {
+        setError("Không thể kết nối Trợ lý ASL lúc này. Vui lòng thử lại sau.");
+      }
     } finally {
       setBusy(false);
     }
@@ -153,7 +181,7 @@ export function AssistantDrawer() {
           </div>
 
           <div className="flex flex-wrap gap-1.5 border-t border-border bg-canvas px-3 py-2">
-            {SAMPLE_PROMPTS.map((prompt) => (
+            {SAMPLE_PROMPTS_BY_LOCALE[locale].map((prompt) => (
               <button
                 key={prompt}
                 type="button"

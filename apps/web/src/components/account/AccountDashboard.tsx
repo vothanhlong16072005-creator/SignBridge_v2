@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bookmark,
   CheckCircle2,
+  Download,
   Flame,
   HelpCircle,
   LogIn,
@@ -14,6 +15,8 @@ import {
   RefreshCw,
   ShieldCheck,
   Trophy,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import type { z } from "zod";
 import { ApiError, contracts } from "@signbridge/api-sdk";
@@ -22,6 +25,13 @@ import { useApi } from "@/components/providers/ApiProvider";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { PageBanner } from "@/components/ui/PageBanner";
 import { GreetingHandsIcon } from "@/components/ui/SignBridgeIcons";
+import {
+  getActiveLocalAccount,
+  listLocalAccounts,
+  saveLocalAccount,
+  setActiveLocalAccountId,
+  type LocalLearnerAccount,
+} from "@/lib/api/rich-browser-catalog";
 import { getOrCreateInstallationId } from "@/lib/storage/installation";
 
 type Profile = z.infer<typeof contracts.profile>;
@@ -131,9 +141,24 @@ export function AccountDashboard() {
     signOut,
     clearAuthError,
   } = useApi();
-  const { t } = usePreferences();
+  const { locale, t } = usePreferences();
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [localAccount, setLocalAccount] = useState<LocalLearnerAccount>(() =>
+    getActiveLocalAccount(),
+  );
+  const [localAccounts, setLocalAccounts] = useState<LocalLearnerAccount[]>(() =>
+    listLocalAccounts(),
+  );
+  const [editName, setEditName] = useState(() => getActiveLocalAccount().displayName);
+  const [editEmail, setEditEmail] = useState(() => getActiveLocalAccount().email);
+  const [editLevel, setEditLevel] = useState<"beginner" | "intermediate" | "advanced">(
+    () => getActiveLocalAccount().level,
+  );
+  const [editDailyXp, setEditDailyXp] = useState(() => getActiveLocalAccount().dailyGoalXp);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [newAccName, setNewAccName] = useState("");
+  const [newAccEmail, setNewAccEmail] = useState("");
   const [pendingPurpose, setPendingPurpose] = useState<ConsentPurpose | null>(
     null,
   );
@@ -160,14 +185,26 @@ export function AccountDashboard() {
     setState({ status: "loading" });
     const installationId = getOrCreateInstallationId();
     try {
-      const [profile, progressRes, savedRes, consentsList, analytics, leaderboard] = await Promise.all([
-        client.me(),
-        client.progress(),
-        client.savedSigns(),
-        client.consents(installationId),
-        client.analytics(),
-        client.leaderboard(),
-      ]);
+      const [profile, progressRes, savedRes, consentsList, analytics, leaderboard, lp] =
+        await Promise.all([
+          client.me(),
+          client.progress(),
+          client.savedSigns(),
+          client.consents(installationId),
+          client.analytics(),
+          client.leaderboard(),
+          client.learningProfile().catch(() => null),
+        ]);
+
+      const activeLocal = getActiveLocalAccount();
+      setLocalAccount(activeLocal);
+      setLocalAccounts(listLocalAccounts());
+      setEditName(profile.display_name || activeLocal.displayName);
+      setEditEmail(user?.email ?? activeLocal.email);
+      if (lp) {
+        setEditLevel(lp.level);
+        setEditDailyXp(lp.daily_goal_xp);
+      }
 
       setState({
         status: "ready",
@@ -301,6 +338,105 @@ export function AccountDashboard() {
       !current.granted,
       current.terms_version || "v1",
     );
+  };
+
+  const handleSaveProfileSettings = async (e: FormEvent) => {
+    e.preventDefault();
+    if (savingProfile || !editName.trim()) return;
+    setSavingProfile(true);
+    setNotice(null);
+    try {
+      const updatedAccount: LocalLearnerAccount = {
+        ...localAccount,
+        displayName: editName.trim(),
+        email: editEmail.trim() || localAccount.email,
+        level: editLevel,
+        dailyGoalXp: editDailyXp,
+        updatedAt: new Date().toISOString(),
+      };
+      const nextList = saveLocalAccount(updatedAccount);
+      setLocalAccount(updatedAccount);
+      setLocalAccounts(nextList);
+
+      await client
+        .saveLearningProfile({
+          daily_goal_xp: editDailyXp,
+          level: editLevel,
+          preferred_topics: updatedAccount.preferredTopics,
+        })
+        .catch(() => {});
+
+      await loadAccount();
+      setNotice({
+        kind: "success",
+        text:
+          locale === "en"
+            ? "Saved profile details and daily XP goal."
+            : "Đã lưu thông tin tài khoản và mục tiêu XP hằng ngày.",
+      });
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleCreateLocalAccount = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = newAccName.trim();
+    if (!trimmed) return;
+    const created: LocalLearnerAccount = {
+      id:
+        typeof globalThis.crypto?.randomUUID === "function"
+          ? globalThis.crypto.randomUUID()
+          : `1d51725d-915a-4b1f-9449-${Date.now().toString().slice(-12)}`,
+      displayName: trimmed,
+      email: newAccEmail.trim() || `${trimmed.toLowerCase().replace(/\s+/g, ".")}@signbridge.local`,
+      avatarColor: "#0284C7",
+      role: "learner",
+      level: "beginner",
+      dailyGoalXp: 30,
+      preferredTopics: ["greetings"],
+      updatedAt: new Date().toISOString(),
+    };
+    const nextList = saveLocalAccount(created);
+    setLocalAccount(created);
+    setLocalAccounts(nextList);
+    setNewAccName("");
+    setNewAccEmail("");
+    await loadAccount();
+    setNotice({
+      kind: "success",
+      text:
+        locale === "en"
+          ? `Switched to new learner account: ${created.displayName}.`
+          : `Đã tạo và chuyển sang tài khoản học viên: ${created.displayName}.`,
+    });
+  };
+
+  const handleSwitchLocalAccount = async (accountId: string) => {
+    const switched = setActiveLocalAccountId(accountId);
+    setLocalAccount(switched);
+    await loadAccount();
+  };
+
+  const handleExportLearningData = () => {
+    if (state.status !== "ready" || typeof window === "undefined") return;
+    const payload = {
+      exported_at: new Date().toISOString(),
+      account: localAccount,
+      profile: state.profile,
+      analytics: state.analytics,
+      progress: state.progressList,
+      consents: state.consents,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `signbridge-profile-${localAccount.displayName.toLowerCase().replace(/\s+/g, "-")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   if (authStatus === "loading") {
@@ -557,6 +693,186 @@ export function AccountDashboard() {
             </dd>
           </div>
         </dl>
+      </section>
+
+      {/* Account & Profile Management */}
+      <section
+        aria-labelledby="account-management-heading"
+        className="grid gap-6 rounded-panel border border-border bg-surface p-6 shadow-sm lg:grid-cols-12"
+      >
+        <div className="space-y-4 lg:col-span-7">
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="account-management-heading"
+              className="text-[20px] font-bold leading-[28px] text-ink"
+            >
+              {locale === "en"
+                ? "Edit Profile & Learning Goals"
+                : "Chỉnh sửa tài khoản & Mục tiêu học"}
+            </h2>
+            <button
+              type="button"
+              onClick={handleExportLearningData}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-border-strong bg-canvas px-3.5 py-1.5 text-xs font-bold text-ink hover:bg-surface"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{locale === "en" ? "Export JSON" : "Xuất dữ liệu (.json)"}</span>
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveProfileSettings} className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="profile-display-name" className="block text-xs font-semibold text-ink">
+                {locale === "en" ? "Display Name" : "Tên hiển thị"}
+              </label>
+              <input
+                id="profile-display-name"
+                type="text"
+                required
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="mt-1 min-h-[44px] w-full rounded-input border border-border-strong bg-canvas px-3 text-sm text-ink"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="profile-email" className="block text-xs font-semibold text-ink">
+                Email
+              </label>
+              <input
+                id="profile-email"
+                type="email"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                className="mt-1 min-h-[44px] w-full rounded-input border border-border-strong bg-canvas px-3 text-sm text-ink"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="profile-level" className="block text-xs font-semibold text-ink">
+                {locale === "en" ? "Current Level" : "Trình độ hiện tại"}
+              </label>
+              <select
+                id="profile-level"
+                value={editLevel}
+                onChange={(e) =>
+                  setEditLevel(e.target.value as "beginner" | "intermediate" | "advanced")
+                }
+                className="mt-1 min-h-[44px] w-full rounded-input border border-border-strong bg-canvas px-3 text-sm text-ink"
+              >
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="profile-daily-xp" className="block text-xs font-semibold text-ink">
+                {locale === "en" ? "Daily XP Goal" : "Mục tiêu XP / ngày"}
+              </label>
+              <select
+                id="profile-daily-xp"
+                value={editDailyXp}
+                onChange={(e) => setEditDailyXp(Number(e.target.value))}
+                className="mt-1 min-h-[44px] w-full rounded-input border border-border-strong bg-canvas px-3 text-sm text-ink"
+              >
+                <option value={30}>30 XP / day</option>
+                <option value={50}>50 XP / day</option>
+                <option value={100}>100 XP / day</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={savingProfile || !editName.trim()}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-primary px-6 py-2 text-sm font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
+              >
+                {savingProfile
+                  ? locale === "en"
+                    ? "Saving..."
+                    : "Đang lưu..."
+                  : locale === "en"
+                    ? "Save Profile Settings"
+                    : "Lưu thông tin tài khoản"}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Account Switcher & New Local Account */}
+        <div className="space-y-4 border-t border-border pt-4 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h3 className="text-base font-bold text-ink">
+              {locale === "en" ? "Learner Accounts" : "Quản lý & Chuyển tài khoản"}
+            </h3>
+          </div>
+
+          <ul className="space-y-2">
+            {localAccounts.map((acc) => {
+              const isCurrent = acc.id === localAccount.id;
+              return (
+                <li key={acc.id}>
+                  <button
+                    type="button"
+                    onClick={() => void handleSwitchLocalAccount(acc.id)}
+                    className={`flex w-full items-center justify-between rounded-input border px-3 py-2 text-left text-xs transition-colors ${
+                      isCurrent
+                        ? "border-primary bg-primary/10 font-bold text-ink"
+                        : "border-border bg-canvas text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    <span>
+                      {acc.displayName} · <span className="opacity-75">{acc.email}</span>
+                    </span>
+                    <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold">
+                      {isCurrent
+                        ? locale === "en"
+                          ? "Active"
+                          : "Đang dùng"
+                        : locale === "en"
+                          ? "Switch"
+                          : "Chuyển"}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <form onSubmit={handleCreateLocalAccount} className="space-y-2 border-t border-border pt-3">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
+              <UserPlus className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              <span>{locale === "en" ? "Add Learner Profile" : "Tạo hồ sơ học viên mới"}</span>
+            </p>
+            <input
+              type="text"
+              value={newAccName}
+              onChange={(e) => setNewAccName(e.target.value)}
+              placeholder={locale === "en" ? "Full name (e.g. Minh Anh)" : "Họ tên (vd: Minh Anh)"}
+              aria-label={locale === "en" ? "New learner full name" : "Tên hồ sơ mới"}
+              className="min-h-[40px] w-full rounded-input border border-border-strong bg-canvas px-3 text-xs text-ink"
+            />
+            <div className="flex gap-2">
+              <input
+                type="email"
+                value={newAccEmail}
+                onChange={(e) => setNewAccEmail(e.target.value)}
+                placeholder="Email (optional)"
+                aria-label="Email (optional)"
+                className="min-h-[40px] flex-1 rounded-input border border-border-strong bg-canvas px-3 text-xs text-ink"
+              />
+              <button
+                type="submit"
+                disabled={!newAccName.trim()}
+                className="inline-flex min-h-[40px] items-center rounded-input border border-border-strong bg-surface px-3 text-xs font-bold text-ink hover:bg-canvas disabled:opacity-50"
+              >
+                {locale === "en" ? "Create" : "Tạo mới"}
+              </button>
+            </div>
+          </form>
+        </div>
       </section>
 
       {/* Real Learner Analytics & Streak */}

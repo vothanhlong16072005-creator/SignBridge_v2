@@ -69,17 +69,36 @@ export function SignVideoPlayer({
       {/* Fixed aspect-ratio stage prevents layout shift */}
       <div className="relative aspect-video w-full bg-camera-surround">
         {videoUrl ? (
-          <video
-            ref={videoRef}
-            src={videoUrl}
-            poster={posterUrl ?? undefined}
-            loop={isLooping}
-            playsInline
-            aria-label={`Video mẫu ký hiệu ${gloss.toUpperCase()}`}
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            className="h-full w-full object-contain"
-          />
+          <>
+            <video
+              key={videoUrl}
+              ref={videoRef}
+              src={videoUrl}
+              poster={posterUrl ?? undefined}
+              loop={isLooping}
+              muted
+              playsInline
+              preload="metadata"
+              aria-label={`Video mẫu ký hiệu ${gloss.toUpperCase()}`}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onClick={togglePlay}
+              className="h-full w-full cursor-pointer object-contain"
+            />
+            {!isPlaying ? (
+              <button
+                type="button"
+                aria-hidden="true"
+                tabIndex={-1}
+                onClick={togglePlay}
+                className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors hover:bg-black/15"
+              >
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/95 text-primary-foreground shadow-xl">
+                  <Play className="ml-1 h-7 w-7 fill-current" />
+                </span>
+              </button>
+            ) : null}
+          </>
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
             <span className="rounded-input border border-surface/20 bg-surface/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-surface/90">

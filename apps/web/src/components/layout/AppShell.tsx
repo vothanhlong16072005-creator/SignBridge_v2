@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   FileEdit,
+  Flame,
   Globe,
   GraduationCap,
   Moon,
   RotateCcw,
+  Search,
+  ShieldCheck,
   Sparkles,
   Sun,
   UserCircle,
@@ -112,7 +115,7 @@ export function AppShell({
   }, [permissions, t]);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen overflow-x-hidden bg-canvas text-ink">
       <IntroReveal />
       <a
         href="#main-content"
@@ -164,8 +167,33 @@ export function AppShell({
             })}
           </nav>
 
-          {/* EN/VI & Light/Dark Controls */}
+          {/* Quick Search, Streak, EN/VI & Light/Dark Controls */}
           <div className="flex shrink-0 items-center gap-2">
+            <form
+              action="/dictionary"
+              method="GET"
+              role="search"
+              className="hidden items-center gap-1.5 rounded-full border border-border-strong bg-canvas px-3 py-1 xl:flex"
+            >
+              <Search className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+              <input
+                type="search"
+                name="q"
+                placeholder={locale === "en" ? "Search 66 signs..." : "Tìm 66 ký hiệu..."}
+                aria-label={locale === "en" ? "Quick sign search" : "Tìm nhanh ký hiệu"}
+                className="w-32 bg-transparent text-xs text-ink placeholder:text-ink-muted focus:outline-none"
+              />
+            </form>
+
+            <Link
+              href="/account"
+              aria-label={locale === "en" ? "Learning streak 3 days" : "Chuỗi học 3 ngày"}
+              className="hidden items-center gap-1 rounded-full bg-warning-bg px-2.5 py-1.5 text-xs font-bold text-warning transition-opacity hover:opacity-90 sm:inline-flex"
+            >
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>3d</span>
+            </Link>
+
             <button
               type="button"
               onClick={toggleLocale}
@@ -192,6 +220,14 @@ export function AppShell({
                 <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
               )}
             </button>
+
+            <Link
+              href="/account"
+              aria-label={locale === "en" ? "Open profile & settings" : "Mở hồ sơ & cài đặt"}
+              className="hidden h-[38px] w-[38px] items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground shadow-sm transition-transform hover:scale-105 sm:inline-flex"
+            >
+              SB
+            </Link>
           </div>
         </div>
       </header>
@@ -200,10 +236,70 @@ export function AppShell({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-6 focus:outline-none md:px-6 md:pb-12 lg:px-8"
+        className="mx-auto w-full max-w-[1280px] px-4 pb-10 pt-6 focus:outline-none md:px-6 lg:px-8"
       >
         {children}
       </main>
+
+      {/* Global Ocean Sky Footer */}
+      <footer className="border-t border-border bg-surface pb-24 pt-10 text-sm text-ink-muted md:pb-10">
+        <div className="mx-auto grid max-w-[1280px] gap-8 px-4 md:grid-cols-4 md:px-6 lg:px-8">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <BrandHandLogo className="h-8 w-8 shrink-0" />
+              <span className="text-base font-bold text-ink">SignBridge v2</span>
+            </div>
+            <p className="text-xs leading-5 text-ink-muted">
+              {locale === "en"
+                ? "Visual-first bilingual ASL platform with 51 native sign demos, on-device MediaPipe + ONNX AI, and accessible SM-2 spaced repetition."
+                : "Nền tảng học ngôn ngữ ký hiệu ASL song ngữ trực quan với 51 video người thật, AI MediaPipe + ONNX trên thiết bị và lặp lại ngắt quãng SM-2."}
+            </p>
+          </div>
+
+          <div className="space-y-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
+              {locale === "en" ? "Platform" : "Tính năng"}
+            </h2>
+            <ul className="space-y-1.5 text-xs">
+              <li><Link href="/learn" className="hover:text-primary hover:underline">{t.nav.learn}</Link></li>
+              <li><Link href="/dictionary" className="hover:text-primary hover:underline">{t.nav.dictionary}</Link></li>
+              <li><Link href="/review" className="hover:text-primary hover:underline">{t.nav.review}</Link></li>
+              <li><Link href="/studio" className="hover:text-primary hover:underline">{t.nav.studio}</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
+              {locale === "en" ? "Community & Support" : "Cộng đồng & Hỗ trợ"}
+            </h2>
+            <ul className="space-y-1.5 text-xs">
+              <li><Link href="/room" className="hover:text-primary hover:underline">{t.nav.room}</Link></li>
+              <li><Link href="/account" className="hover:text-primary hover:underline">{t.nav.account}</Link></li>
+              <li><Link href="/help" className="hover:text-primary hover:underline">{locale === "en" ? "Help Center" : "Trợ giúp & Hướng dẫn"}</Link></li>
+              <li><Link href="/privacy" className="hover:text-primary hover:underline">{locale === "en" ? "Privacy Policy" : "Quyền riêng tư"}</Link></li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
+              {locale === "en" ? "On-Device Privacy" : "Bảo mật trên thiết bị"}
+            </h2>
+            <div className="flex items-start gap-2 rounded-input border border-border bg-canvas p-3 text-xs">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              <span>
+                {locale === "en"
+                  ? "Camera frames stay inside your browser WebAssembly runtime. Zero raw video uploaded."
+                  : "Khung hình camera xử lý hoàn toàn trong trình duyệt. Không tải video thô ra ngoài."}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mx-auto mt-8 flex max-w-[1280px] flex-wrap items-center justify-between gap-2 border-t border-border px-4 pt-6 text-xs text-ink-muted md:px-6 lg:px-8">
+          <span>© 2026 SignBridge v2 · Ocean Sky Edition</span>
+          <span>EN / VI Bilingual · WCAG AA Contrast</span>
+        </div>
+      </footer>
 
       {/* Mobile Bottom Nav (< 768px) */}
       <nav
